@@ -1,10 +1,5 @@
-import { Suspense } from "react";
-import ClientesDashboard from "@/components/(Kore)/clientes/ClientesDashboard";
+import { redirect } from "next/navigation";
 
 export default function ClientesPage() {
-  return (
-    <Suspense>
-      <ClientesDashboard />
-    </Suspense>
-  );
+  redirect("/kore/comercial/clientes");
 }

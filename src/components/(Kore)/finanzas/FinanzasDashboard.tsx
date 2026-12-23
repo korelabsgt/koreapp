@@ -151,7 +151,13 @@ function CustomMonthPicker({ value, onChange }: { value: string, onChange: (v: s
   );
 }
 
-export function FinanzasDashboard() {
+export function FinanzasDashboard({
+  embedded = false,
+  activeSubTab,
+}: {
+  embedded?: boolean;
+  activeSubTab?: "cobros" | "flujo";
+} = {}) {
   const { data: flujoCaja, isLoading, isError, error } = useFlujoCaja();
   const anularGastoMutation = useAnularGasto();
   const anularIngresoMutation = useAnularIngreso();
@@ -325,35 +331,42 @@ export function FinanzasDashboard() {
 
   return (
     <Tabs
+      value={embedded && activeSubTab ? activeSubTab : undefined}
       defaultValue="cobros"
-      className="relative mx-auto flex w-full max-w-6xl flex-col gap-2 px-0 pt-2 pb-8 text-slate-900 dark:text-white font-sans sm:gap-5 md:px-6 md:pt-6"
+      className={
+        embedded
+          ? "relative flex w-full flex-col gap-2 text-slate-900 dark:text-white font-sans sm:gap-5"
+          : "relative mx-auto flex w-full max-w-7xl flex-col gap-3 px-0 pt-3 pb-8 text-slate-900 dark:text-white font-sans sm:gap-5 md:px-6 md:pt-6"
+      }
     >
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 px-2 md:flex-row md:items-end md:px-1">
-        <div className="flex flex-col space-y-1">
-          <Link
-            href="/kore"
-            className="inline-flex w-fit items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
-          >
-            <ArrowLeft className="size-3.5" />
-            Volver
-          </Link>
-          <h1 className="text-xl sm:text-3xl font-black tracking-tight uppercase text-foreground">
-            Control <span className="text-primary">Financiero</span>
-          </h1>
+      {!embedded ? (
+        <div className="flex flex-col justify-between gap-4 px-3 md:flex-row md:items-end md:px-0">
+          <div className="flex flex-col space-y-1">
+            <Link
+              href="/kore/finanzas"
+              className="inline-flex w-fit items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
+            >
+              <ArrowLeft className="size-3.5" />
+              Volver
+            </Link>
+            <h1 className="text-xl sm:text-3xl font-black tracking-tight uppercase text-foreground">
+              Control <span className="text-primary">Financiero</span>
+            </h1>
+          </div>
+          <div className="flex w-full flex-wrap items-center justify-end gap-3 md:w-auto">
+            <TabsList className="w-auto overflow-x-auto">
+              <TabsTrigger value="cobros" className="px-3 py-2">
+                Cobros y Cuentas
+              </TabsTrigger>
+              <TabsTrigger value="flujo" className="px-3 py-2">
+                Flujo de Caja
+              </TabsTrigger>
+            </TabsList>
+            <ModuleInboxButton module="finance" />
+          </div>
         </div>
-        <div className="flex w-full flex-wrap items-center justify-end gap-3 md:w-auto">
-          <TabsList className="w-auto overflow-x-auto">
-            <TabsTrigger value="cobros" className="px-3 py-2">
-              Cobros y Cuentas
-            </TabsTrigger>
-            <TabsTrigger value="flujo" className="px-3 py-2">
-              Flujo de Caja
-            </TabsTrigger>
-          </TabsList>
-          <ModuleInboxButton module="finance" />
-        </div>
-      </div>
+      ) : null}
 
         <TabsContent value="cobros" className="mt-0">
           <CobrosPanel />

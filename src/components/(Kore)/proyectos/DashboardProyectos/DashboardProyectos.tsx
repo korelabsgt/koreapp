@@ -30,7 +30,7 @@ import {
   History,
   CaseSensitive,
 } from "lucide";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown as ChevronDownIcon, RefreshCw } from "lucide-react";
 import { MorphIcon } from "morphicons/react";
 import { cn } from "@/lib/utils";
 import {
@@ -60,6 +60,12 @@ import QRProyecto from "../QRProyecto/QRProyecto";
 import { RangeDateSegmentInput } from "./RangeDateSegmentInput";
 import { useUserContext } from "@/components/(base)/providers/UserProvider";
 import { ModuleInboxButton } from "@/components/(Kore)/notifications/ModuleInboxButton";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   koreTableAccentBarClass,
   koreTableBodyRowClass,
@@ -355,7 +361,7 @@ function DashboardMorphIcon({
   );
 }
 
-export default function DashboardProyectos() {
+export default function DashboardProyectos({ embedded = false }: { embedded?: boolean } = {}) {
   const router = useRouter();
   const { effectiveRole } = useUserContext();
   const isAdmin = ["super", "admin"].includes(effectiveRole);
@@ -403,7 +409,6 @@ export default function DashboardProyectos() {
   const [qrProyecto, setQrProyecto] = useState<Proyecto | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState<15 | 30 | 45 | "all">(15);
-  const [mantenimientoHovered, setMantenimientoHovered] = useState(false);
   const [nuevoHovered, setNuevoHovered] = useState(false);
   const [exportHovered, setExportHovered] = useState(false);
   const [sortHovered, setSortHovered] = useState(false);
@@ -813,14 +818,6 @@ export default function DashboardProyectos() {
     return diff;
   };
 
-  const hasPendingMaintenance = useMemo(() => {
-    return proyectos?.some(p => {
-      if (!p.mantenimiento_activo || !p.mantenimiento_fecha_cobro) return false;
-      const days = getDaysUntil(p.mantenimiento_fecha_cobro.split("T")[0]);
-      return days <= 0;
-    }) || false;
-  }, [proyectos]);
-
   const activeSortIndex = PROYECTO_SORT_OPTIONS.findIndex((option) => option.value === sortBy);
   const activeSort =
     PROYECTO_SORT_OPTIONS[activeSortIndex >= 0 ? activeSortIndex : 0];
@@ -832,7 +829,12 @@ export default function DashboardProyectos() {
   };
 
   return (
-    <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-3 px-0 pb-8 pt-2 text-foreground sm:gap-6 md:px-6 md:pt-6">
+    <div
+      className={cn(
+        "relative flex w-full flex-col gap-3 text-foreground sm:gap-5",
+        !embedded && "mx-auto max-w-7xl px-0 pt-3 pb-8 md:px-6 md:pt-6",
+      )}
+    >
       {loading ? (
         <ProyectosDashboardLoading />
       ) : (
@@ -840,22 +842,24 @@ export default function DashboardProyectos() {
       {/* ========== ADMIN VIEW: Summary Cards + Charts + Full Table ========== */}
       {isAdmin && (
         <>
-          <header className="flex flex-wrap items-end justify-between gap-2 px-2 md:px-1">
-            <div className="space-y-1">
-              <button
-                type="button"
-                onClick={() => router.push("/kore")}
-                className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
-              >
-                <ArrowLeft className="size-3.5" />
-                Volver
-              </button>
-              <h1 className="text-xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
-                Gestión de <span className="text-primary">Proyectos</span>
-              </h1>
-            </div>
-            <ModuleInboxButton module="projects" />
-          </header>
+          {!embedded ? (
+            <header className="flex flex-wrap items-end justify-between gap-2 px-3 md:px-0">
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => router.push("/kore/proyectos")}
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
+                >
+                  <ArrowLeft className="size-3.5" />
+                  Volver
+                </button>
+                <h1 className="text-xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
+                  Gestión de <span className="text-primary">Proyectos</span>
+                </h1>
+              </div>
+              <ModuleInboxButton module="projects" />
+            </header>
+          ) : null}
 
           {/* TABLE SECTION - Admin only (Rendered FIRST) */}
           <div className={PROYECTOS_TABLE_SHELL_CLASS}>
@@ -884,6 +888,66 @@ export default function DashboardProyectos() {
                   />
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-2 max-lg:grid max-lg:w-full max-lg:grid-cols-2">
+                  <DropdownMenu modal={false}>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="Filtrar por estado"
+                        className="inline-flex h-11 min-w-[148px] shrink-0 cursor-pointer items-center justify-between gap-2 whitespace-nowrap rounded-xl border border-primary bg-transparent px-3.5 text-sm font-bold text-primary shadow-none transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 max-lg:w-full"
+                      >
+                        <span className="inline-flex items-center gap-2 truncate">
+                          {estadoFilter === "ALL" ? (
+                            "Todos"
+                          ) : (
+                            <>
+                              <span
+                                className="size-2 shrink-0 rounded-full"
+                                style={{
+                                  backgroundColor:
+                                    ESTADO_PROYECTO_CHART_COLOR[estadoFilter],
+                                }}
+                              />
+                              <span>{estadoFilter}</span>
+                            </>
+                          )}
+                        </span>
+                        <ChevronDownIcon className="size-4 shrink-0 opacity-80" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="start"
+                      sideOffset={6}
+                      className="min-w-[170px] rounded-xl border border-border bg-white p-1 shadow-xl data-[state=open]:animate-none data-[state=closed]:animate-none dark:border-zinc-700 dark:bg-zinc-900"
+                    >
+                      <DropdownMenuItem
+                        onSelect={() => setEstadoFilter("ALL")}
+                        className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-sm font-bold"
+                      >
+                        <span>Todos</span>
+                        {estadoFilter === "ALL" ? (
+                          <Check className="size-4 shrink-0 text-primary" />
+                        ) : null}
+                      </DropdownMenuItem>
+                      {pieLegendItems.map((item) => (
+                        <DropdownMenuItem
+                          key={item.name}
+                          onSelect={() => setEstadoFilter(item.name)}
+                          className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-sm font-bold"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <span
+                              className="size-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: item.color }}
+                            />
+                            <span>{item.name}</span>
+                          </span>
+                          {estadoFilter === item.name ? (
+                            <Check className="size-4 shrink-0 text-primary" />
+                          ) : null}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   <button
                     type="button"
                     onClick={cycleSort}
@@ -891,7 +955,7 @@ export default function DashboardProyectos() {
                     onMouseLeave={() => setSortHovered(false)}
                     title={sortHovered ? nextSort.label : activeSort.label}
                     aria-label={sortHovered ? `Siguiente: ${nextSort.label}` : activeSort.label}
-                    className={koreTableOutlineButtonClass}
+                    className={cn(koreTableOutlineButtonClass, "lg:w-[132px]")}
                   >
                     <MorphIcon
                       icon={sortHovered ? nextSort.icon : activeSort.icon}
@@ -901,25 +965,6 @@ export default function DashboardProyectos() {
                       className="text-current"
                     />
                     {sortHovered ? nextSort.shortLabel : activeSort.shortLabel}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => router.push("/kore/proyectos/mantenimiento")}
-                    onMouseEnter={() => setMantenimientoHovered(true)}
-                    onMouseLeave={() => setMantenimientoHovered(false)}
-                    className={cn(koreTableOutlineButtonClass, "relative")}
-                  >
-                    <DashboardMorphIcon
-                      icon={Monitor}
-                      iconActive={Banknote}
-                      size={16}
-                      className="text-current"
-                      engaged={mantenimientoHovered}
-                    />
-                    Mantenimiento
-                    {hasPendingMaintenance ? (
-                      <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-yellow-400" />
-                    ) : null}
                   </button>
                   <button
                     type="button"
@@ -954,50 +999,6 @@ export default function DashboardProyectos() {
                     Añadir
                   </button>
                 </div>
-              </div>
-
-              {/* Filtros rápidos por estado */}
-              <div className="mt-3 flex w-full flex-wrap items-center gap-x-1 gap-y-0 border-b border-border dark:border-zinc-800">
-                <button
-                  type="button"
-                  onClick={() => setEstadoFilter("ALL")}
-                  className={cn(
-                    "relative -mb-px inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-0 border-b-2 bg-transparent px-3 py-2 text-xs font-black uppercase tracking-wider transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:px-4 sm:py-2.5",
-                    estadoFilter === "ALL"
-                      ? "border-b-primary text-primary"
-                      : "border-b-transparent text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  Todos
-                  <span className="tabular-nums opacity-75">{proyectos.length}</span>
-                </button>
-                {pieLegendItems.map((item) => {
-                  const active = estadoFilter === item.name;
-                  return (
-                    <button
-                      key={item.name}
-                      type="button"
-                      onClick={() =>
-                        setEstadoFilter((prev) =>
-                          prev === item.name ? "ALL" : item.name,
-                        )
-                      }
-                      className={cn(
-                        "relative -mb-px inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-0 border-b-2 bg-transparent px-3 py-2 text-xs font-black uppercase tracking-wider transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:px-4 sm:py-2.5",
-                        active
-                          ? "border-b-primary text-primary"
-                          : "border-b-transparent text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      <span
-                        className="size-1.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: item.color }}
-                      />
-                      {item.name}
-                      <span className="tabular-nums opacity-75">{item.value}</span>
-                    </button>
-                  );
-                })}
               </div>
             </div>
 
@@ -1640,22 +1641,24 @@ export default function DashboardProyectos() {
       {/* ========== NORMAL USER VIEW: Only payment dates ========== */}
       {!isAdmin && (
         <>
-          <header className="space-y-1 px-2 md:px-1">
-            <button
-              type="button"
-              onClick={() => router.push("/kore")}
-              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
-            >
-              <ArrowLeft className="size-3.5" />
-              Volver
-            </button>
-            <h1 className="text-xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
-              Fechas de <span className="text-primary">Entrega</span>
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              Próximas fechas de pago programadas
-            </p>
-          </header>
+          {!embedded ? (
+            <header className="space-y-1 px-3 md:px-0">
+              <button
+                type="button"
+                onClick={() => router.push("/kore/proyectos")}
+                className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
+              >
+                <ArrowLeft className="size-3.5" />
+                Volver
+              </button>
+              <h1 className="text-xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
+                Fechas de <span className="text-primary">Entrega</span>
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                Próximas fechas de pago programadas
+              </p>
+            </header>
+          ) : null}
         <div className="rounded-2xl border border-border bg-white p-6 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-8 h-8 rounded-xl bg-red-100 dark:bg-red-950/40 flex items-center justify-center border border-red-200 dark:border-red-900/30 shrink-0">

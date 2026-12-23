@@ -38,6 +38,7 @@ import {
 import {
   koreTableAccentBarClass,
   koreTableBodyRowClass,
+  koreTableCardShellClass,
   koreTableCellDividerClass,
   koreTableHeadRowClass,
 } from "@/components/ui/kore-table";
@@ -85,7 +86,7 @@ const EMPTY_FORM: OppFormState = {
   notes: "",
 };
 
-export function PipelineClient() {
+export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}) {
   const { organization } = useUserContext();
   const currency = organization?.currency || "GTQ";
   const queryClient = useQueryClient();
@@ -180,41 +181,48 @@ export function PipelineClient() {
   };
 
   return (
-    <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-2 px-0 pt-2 pb-8 text-foreground sm:gap-5 md:px-6 md:pt-6">
-      <div className="flex flex-col gap-3 px-2 sm:flex-row sm:items-end sm:justify-between md:px-1">
-        <div className="space-y-1">
-          <Link
-            href="/kore"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:opacity-80"
-          >
-            <ArrowLeft className="size-3.5" />
-            Volver
-          </Link>
-          <h1 className="text-xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
-            Pipeline de <span className="text-primary">Oportunidades</span>
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Seguimiento comercial desde prospecto hasta cierre ganado o perdido.
-          </p>
-        </div>
+    <div
+      className={cn(
+        "relative flex w-full flex-col gap-3 text-foreground sm:gap-5",
+        !embedded && "mx-auto max-w-7xl px-0 pt-3 pb-8 md:px-6 md:pt-6",
+      )}
+    >
+      {!embedded ? (
+        <div className="flex flex-col gap-3 px-3 sm:flex-row sm:items-end sm:justify-between md:px-0">
+          <div className="space-y-1">
+            <Link
+              href="/kore/comercial"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:opacity-80"
+            >
+              <ArrowLeft className="size-3.5" />
+              Volver
+            </Link>
+            <h1 className="text-xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
+              Pipeline de <span className="text-primary">Oportunidades</span>
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Seguimiento comercial desde prospecto hasta cierre ganado o perdido.
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Tabs
-            value={viewMode}
-            onValueChange={(v) => setViewMode(v as "board" | "list")}
-          >
-            <TabsList className="w-auto">
-              <TabsTrigger value="board" className="px-3 py-2">
-                Tablero
-              </TabsTrigger>
-              <TabsTrigger value="list" className="px-3 py-2">
-                Lista
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <ModuleInboxButton module="clients" />
+          <div className="flex flex-wrap items-center gap-3">
+            <Tabs
+              value={viewMode}
+              onValueChange={(v) => setViewMode(v as "board" | "list")}
+            >
+              <TabsList className="w-auto">
+                <TabsTrigger value="board" className="px-3 py-2">
+                  Tablero
+                </TabsTrigger>
+                <TabsTrigger value="list" className="px-3 py-2">
+                  Lista
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <ModuleInboxButton module="clients" />
+          </div>
         </div>
-      </div>
+      ) : null}
 
       {isLoading ? (
         <div className="flex items-center justify-center gap-2 py-16 text-xs text-muted-foreground">
@@ -223,7 +231,27 @@ export function PipelineClient() {
         </div>
       ) : viewMode === "board" ? (
         <div className="space-y-3">
-          <div className="flex justify-end px-2 md:px-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 md:px-0">
+            {embedded ? (
+              <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-white p-1 dark:border-zinc-700 dark:bg-zinc-900">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("board")}
+                  className="cursor-pointer rounded-lg bg-primary px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-primary-foreground transition-colors"
+                >
+                  Tablero
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("list")}
+                  className="cursor-pointer rounded-lg px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Lista
+                </button>
+              </div>
+            ) : (
+              <div />
+            )}
             <Button
               type="button"
               onClick={() => openNew()}
@@ -233,7 +261,7 @@ export function PipelineClient() {
               Nueva oportunidad
             </Button>
           </div>
-        <div className="grid grid-cols-1 gap-4 overflow-x-auto pb-2 md:grid-cols-2 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 overflow-x-auto px-3 pb-2 md:grid-cols-2 md:px-0 xl:grid-cols-5">
           {OPPORTUNITY_STAGES.map((stage) => {
             const stageItems = opportunities.filter((o) => o.stage === stage);
             const stageTotal = stageItems.reduce(
@@ -330,14 +358,32 @@ export function PipelineClient() {
         </div>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <div className={koreTableCardShellClass}>
           <div className={koreTableAccentBarClass} aria-hidden />
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5 dark:border-zinc-800">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-300/80 px-5 py-3.5 dark:border-zinc-600/70">
             <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider">
               <GitBranch className="size-4 text-primary" />
               Oportunidades ({filtered.length})
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {embedded ? (
+                <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-zinc-50 p-1 dark:border-zinc-700 dark:bg-zinc-950">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("board")}
+                    className="cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    Tablero
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("list")}
+                    className="cursor-pointer rounded-lg bg-primary px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-primary-foreground transition-colors"
+                  >
+                    Lista
+                  </button>
+                </div>
+              ) : null}
               <Select
                 value={stageFilter}
                 onValueChange={(v) => setStageFilter(v as OpportunityStage | "all")}
@@ -368,19 +414,19 @@ export function PipelineClient() {
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className={koreTableHeadRowClass}>
-                  <th className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
                     Oportunidad
                   </th>
-                  <th className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
                     Cliente
                   </th>
-                  <th className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
                     Etapa
                   </th>
-                  <th className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
                     Monto est.
                   </th>
-                  <th className="px-4 py-3 text-center">Acciones</th>
+                  <th className="px-4 py-3.5 text-center">Acciones</th>
                 </tr>
               </thead>
               <tbody>

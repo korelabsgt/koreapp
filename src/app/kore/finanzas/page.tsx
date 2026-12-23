@@ -1,15 +1,10 @@
-import { Suspense } from "react";
-import { FinanzasDashboard } from "@/components/(Kore)/finanzas/FinanzasDashboard";
+import { FinanzasHub } from "@/components/(Kore)/finanzas/FinanzasHub";
 
 export const metadata = {
-  title: "Finanzas - Kore",
-  description: "Módulo de Finanzas y Gastos",
+  title: "Cobros y Finanzas - Kore",
+  description: "Cuentas por cobrar, flujo de caja y control de gastos",
 };
 
 export default function FinanzasPage() {
-  return (
-    <Suspense>
-      <FinanzasDashboard />
-    </Suspense>
-  );
+  return <FinanzasHub />;
 }

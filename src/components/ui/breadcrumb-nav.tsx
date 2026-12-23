@@ -11,14 +11,18 @@ const SEGMENT_LABELS: Record<string, string> = {
   kore: "Kore",
   proyectos: "Proyectos",
   proyecto: "Proyectos",
+  lista: "Lista de Proyectos",
   resumen: "Dashboard",
   nuevo: "Nuevo",
   editar: "Editar",
   ver: "Ver",
   qr: "QR",
   clientes: "Clientes",
+  comercial: "Comercial",
+  calendario: "Calendario",
   pipeline: "Pipeline",
   cotizaciones: "Cotizaciones",
+  cobros: "Cobros y Flujo",
   gastos: "Gastos",
   inbox: "Bandeja de Entrada",
   settings: "Configuración",
@@ -33,10 +37,15 @@ const SEGMENT_LABELS: Record<string, string> = {
   finanzas: "Cobros y Finanzas",
 };
 
+interface BreadcrumbItem {
+  segment: string;
+  label: string;
+  href: string;
+}
+
 function useBreadcrumbBackHref(pathname: string): string {
   const cleanPathname = pathname.replace(/\/$/, "");
-  const isClientes = cleanPathname === "/kore/clientes";
-  const rawSegments = pathname.split("/").filter((item) => item !== "");
+  const rawSegments = cleanPathname.split("/").filter((item) => item !== "");
 
   if (rawSegments.includes("qr")) {
     const detalleIdx = rawSegments.indexOf("ver");
@@ -44,24 +53,27 @@ function useBreadcrumbBackHref(pathname: string): string {
       detalleIdx >= 0 && detalleIdx + 1 < rawSegments.length
         ? rawSegments[detalleIdx + 1]
         : "";
-    return id ? `/kore/proyectos/ver/${id}` : "/kore/proyectos";
+    return id ? `/kore/proyectos/ver/${id}` : "/kore/proyectos/lista";
   }
   if (rawSegments.includes("editar")) {
+    if (rawSegments.includes("clientes")) {
+      return "/kore/comercial/clientes";
+    }
     const detalleIdx = rawSegments.indexOf("ver");
     const id =
       detalleIdx >= 0 && detalleIdx + 1 < rawSegments.length
         ? rawSegments[detalleIdx + 1]
         : "";
-    return id ? `/kore/proyectos/ver/${id}` : "/kore/proyectos";
+    return id ? `/kore/proyectos/ver/${id}` : "/kore/proyectos/lista";
   }
   if (rawSegments.includes("ver")) {
     if (rawSegments.includes("clientes")) {
-      return "/kore/clientes";
+      return "/kore/comercial/clientes";
     }
-    return "/kore/proyectos";
+    return "/kore/proyectos/lista";
   }
-  if (isClientes) {
-    return "/kore";
+  if (cleanPathname === "/kore/clientes/nuevo") {
+    return "/kore/comercial/clientes";
   }
   if (rawSegments.length > 1) {
     return `/${rawSegments.slice(0, -1).join("/")}`;
@@ -88,41 +100,50 @@ function getSegmentLabel(segment: string, index: number, rawSegments: string[]):
   return null;
 }
 
-function getVisibleSegments(pathname: string) {
+function getVisibleSegments(pathname: string): BreadcrumbItem[] {
   const cleanPathname = pathname.replace(/\/$/, "");
-  const isClientes = cleanPathname === "/kore/clientes";
-  const rawSegments = pathname.split("/").filter((item) => item !== "");
+  const rawSegments = cleanPathname.split("/").filter((item) => item !== "");
 
-  const segments = isClientes
-    ? [
-        { segment: "kore", label: "Kore", href: "/kore" },
-        { segment: "clientes", label: "Clientes", href: "/kore/clientes" },
-      ]
-    : rawSegments
-        .map((segment, index) => {
-          const label = getSegmentLabel(segment, index, rawSegments);
-          if (!label) return null;
+  // Normalize /kore/clientes/* detail routes under Comercial > Clientes
+  if (rawSegments[0] === "kore" && rawSegments[1] === "clientes") {
+    const items: BreadcrumbItem[] = [
+      { segment: "kore", label: "Kore", href: "/kore" },
+      { segment: "comercial", label: "Comercial", href: "/kore/comercial" },
+      { segment: "clientes", label: "Clientes", href: "/kore/comercial/clientes" },
+    ];
+    for (let i = 2; i < rawSegments.length; i++) {
+      const seg = rawSegments[i];
+      const label = getSegmentLabel(seg, i, rawSegments);
+      if (!label) continue;
+      items.push({
+        segment: seg,
+        label,
+        href: "/" + rawSegments.slice(0, i + 1).join("/"),
+      });
+    }
+    return items;
+  }
 
-          const parts = rawSegments.slice(0, index + 1);
-          let nextIdx = index + 1;
-          while (
-            nextIdx < rawSegments.length &&
-            !SEGMENT_LABELS[rawSegments[nextIdx]] &&
-            getSegmentLabel(rawSegments[nextIdx], nextIdx, rawSegments) === null
-          ) {
-            parts.push(rawSegments[nextIdx]);
-            nextIdx++;
-          }
-          const href = "/" + parts.join("/");
+  return rawSegments
+    .map((segment, index) => {
+      const label = getSegmentLabel(segment, index, rawSegments);
+      if (!label) return null;
 
-          return { segment, label, href };
-        })
-        .filter(
-          (item): item is { segment: string; label: string; href: string } =>
-            item !== null,
-        );
+      const parts = rawSegments.slice(0, index + 1);
+      let nextIdx = index + 1;
+      while (
+        nextIdx < rawSegments.length &&
+        !SEGMENT_LABELS[rawSegments[nextIdx]] &&
+        getSegmentLabel(rawSegments[nextIdx], nextIdx, rawSegments) === null
+      ) {
+        parts.push(rawSegments[nextIdx]);
+        nextIdx++;
+      }
+      const href = "/" + parts.join("/");
 
-  return segments;
+      return { segment, label, href };
+    })
+    .filter((item): item is BreadcrumbItem => item !== null);
 }
 
 export function BreadcrumbBackButton({ engaged = false }: { engaged?: boolean }) {
@@ -137,10 +158,10 @@ export function BreadcrumbBackButton({ engaged = false }: { engaged?: boolean })
     >
       <MorphIcon
         icon={engaged ? ChevronLeft : ArrowLeft}
-        size={24}
+        size={18}
         strokeWidth={2}
         spring="snappy"
-        className={`transition-transform ${engaged ? "-translate-x-1" : "group-hover:-translate-x-1"}`}
+        className={`transition-transform ${engaged ? "-translate-x-0.5" : "group-hover:-translate-x-0.5"}`}
       />
     </Link>
   );
@@ -148,9 +169,8 @@ export function BreadcrumbBackButton({ engaged = false }: { engaged?: boolean })
 
 export function BreadcrumbNav({ className }: { className?: string }) {
   const pathname = usePathname();
-
-  if (pathname === "/kore") return null;
-
+  const cleanPathname = pathname.replace(/\/$/, "");
+  const isRoot = cleanPathname === "/kore" || cleanPathname === "";
   const visibleSegments = getVisibleSegments(pathname);
 
   if (visibleSegments.length === 0) return null;
@@ -158,26 +178,27 @@ export function BreadcrumbNav({ className }: { className?: string }) {
   return (
     <nav
       aria-label="Breadcrumb"
-      className={`flex items-center gap-2 text-[9px] md:text-sm font-medium text-muted-foreground overflow-hidden pt-1 ${className ?? ""}`}
+      className={`flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground md:gap-2 md:text-sm ${className ?? ""}`}
     >
-      <div className="flex items-center gap-1 overflow-hidden mask-gradient">
+      {!isRoot ? <BreadcrumbBackButton /> : null}
+      <div className="flex min-w-0 items-center gap-1 overflow-x-auto no-scrollbar">
         {visibleSegments.map((item, index) => {
           const isLast = index === visibleSegments.length - 1;
 
           return (
             <div
-              key={item.href}
-              className="flex items-center gap-1 shrink-0 whitespace-nowrap"
+              key={`${item.href}-${index}`}
+              className="flex shrink-0 items-center gap-1 whitespace-nowrap"
             >
               {index > 0 ? (
-                <ChevronRight className="size-4 md:size-5 text-muted-foreground/40 shrink-0" />
+                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/45 md:size-4" />
               ) : null}
               <Link
                 href={item.href}
-                className={`capitalize hover:text-foreground transition-colors truncate ${
+                className={`transition-colors hover:text-foreground ${
                   isLast
-                    ? "text-foreground underline underline-offset-4 pointer-events-none text-[10px] md:text-base"
-                    : ""
+                    ? "pointer-events-none font-bold text-primary underline underline-offset-4"
+                    : "text-muted-foreground"
                 }`}
               >
                 {item.label}

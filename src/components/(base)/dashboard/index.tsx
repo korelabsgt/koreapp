@@ -24,16 +24,13 @@ import {
   ChartBar,
   CheckSquare,
   ClipboardList,
-  Clock as ClockNode,
   DollarSign,
   FileSpreadsheet,
   FolderKanban,
   GitBranch,
-  Inbox,
   ListChecks,
   Receipt,
   TrendingUp,
-  User,
   UserRoundCheck,
   Users,
 } from "lucide";
@@ -68,10 +65,27 @@ type ModuleConfig = {
 
 const MODULES: ModuleConfig[] = [
   {
+    id: "comercial",
+    title: "Comercial",
+    subtitle: "Gestión",
+    desc: "Pipeline de ventas, cotizaciones en PDF y directorio de clientes en un solo lugar.",
+    badge: "Ventas y CRM",
+    cta: "Entrar a Comercial",
+    icon: GitBranch,
+    iconActive: TrendingUp,
+    href: "/kore/comercial",
+    allowedRoles: ["super", "admin", "proyectos", "member"],
+    features: [
+      { label: "Pipeline de 5 etapas", iconFrom: GitBranch, iconTo: CheckSquare },
+      { label: "Cotizaciones y PDF", iconFrom: FileSpreadsheet, iconTo: ClipboardList },
+      { label: "Directorio de clientes", iconFrom: Users, iconTo: UserRoundCheck },
+    ],
+  },
+  {
     id: "proyectos",
     title: "Proyectos",
     subtitle: "Gestión de",
-    desc: "Fichas, hitos con avance automático, adjuntos y seguimiento de entrega.",
+    desc: "Fichas, hitos con avance automático, mantenimiento mensual y calendario de entregas.",
     badge: "Operación y entregables",
     cta: "Entrar a Proyectos",
     icon: FolderKanban,
@@ -80,126 +94,25 @@ const MODULES: ModuleConfig[] = [
     allowedRoles: ["super", "admin", "proyectos", "member"],
     features: [
       { label: "Hitos y entregables", iconFrom: CheckSquare, iconTo: ListChecks },
-      { label: "Archivos y enlaces", iconFrom: FolderKanban, iconTo: ClipboardList },
-      { label: "Control financiero", iconFrom: DollarSign, iconTo: TrendingUp },
-    ],
-  },
-  {
-    id: "clientes",
-    title: "Clientes",
-    subtitle: "CRM de",
-    desc: "Directorio comercial con razón social, NIT, contacto y notas.",
-    badge: "CRM comercial",
-    cta: "Entrar a Clientes",
-    icon: Users,
-    iconActive: UserRoundCheck,
-    href: "/kore/clientes",
-    allowedRoles: ["super", "admin", "proyectos", "member"],
-    features: [
-      { label: "Directorio de clientes", iconFrom: Users, iconTo: UserRoundCheck },
-      { label: "Contactos principales", iconFrom: User, iconTo: UserRoundCheck },
-      { label: "Proyectos asociados", iconFrom: FolderKanban, iconTo: ClipboardList },
-    ],
-  },
-  {
-    id: "pipeline",
-    title: "Pipeline",
-    subtitle: "Tablero de",
-    desc: "Oportunidades desde prospecto hasta propuesta enviada, negociación y cierre.",
-    badge: "Ventas y cierre",
-    cta: "Entrar a Pipeline",
-    icon: GitBranch,
-    iconActive: TrendingUp,
-    href: "/kore/pipeline",
-    allowedRoles: ["super", "admin", "proyectos", "member"],
-    features: [
-      { label: "Tablero de 5 etapas", iconFrom: GitBranch, iconTo: CheckSquare },
-      { label: "Montos estimados", iconFrom: DollarSign, iconTo: TrendingUp },
-      { label: "Responsable comercial", iconFrom: User, iconTo: UserRoundCheck },
-    ],
-  },
-  {
-    id: "cotizaciones",
-    title: "Cotizaciones",
-    subtitle: "Módulo de",
-    desc: "Propuestas con ítems dinámicos, PDF descargable y conversión en un clic.",
-    badge: "Propuestas y PDF",
-    cta: "Entrar a Cotizaciones",
-    icon: FileSpreadsheet,
-    iconActive: ClipboardList,
-    href: "/kore/cotizaciones",
-    allowedRoles: ["super", "admin", "proyectos", "member"],
-    features: [
-      { label: "Ítems y descuentos", iconFrom: ListChecks, iconTo: CheckSquare },
-      { label: "PDF con tu marca", iconFrom: FileSpreadsheet, iconTo: ClipboardList },
-      { label: "Convertir a proyecto", iconFrom: TrendingUp, iconTo: FolderKanban },
+      { label: "Mantenimiento mensual", iconFrom: DollarSign, iconTo: TrendingUp },
+      { label: "Calendario de entregas", iconFrom: Calendar, iconTo: CalendarDays },
     ],
   },
   {
     id: "finanzas",
     title: "Cobros y Finanzas",
     subtitle: "Módulo de",
-    desc: "Plan de pagos, vencimientos, comprobantes y flujo de caja.",
-    badge: "Cuentas por cobrar",
-    cta: "Entrar a Cobros",
+    desc: "Plan de pagos, flujo de caja, comprobantes y control de gastos deducibles.",
+    badge: "Ingresos y egresos",
+    cta: "Entrar a Finanzas",
     icon: Banknote,
     iconActive: ChartBar,
     href: "/kore/finanzas",
     allowedRoles: ["super", "admin", "finanzas"],
     features: [
-      { label: "Plan de pagos 50/50", iconFrom: DollarSign, iconTo: Banknote },
-      { label: "Comprobantes en Storage", iconFrom: Receipt, iconTo: Banknote },
+      { label: "Plan de pagos y cobros", iconFrom: DollarSign, iconTo: Banknote },
       { label: "Flujo de caja", iconFrom: ChartBar, iconTo: TrendingUp },
-    ],
-  },
-  {
-    id: "gastos",
-    title: "Gastos",
-    subtitle: "Control de",
-    desc: "Facturas, categorías, deducibles y rentabilidad por proyecto.",
-    badge: "Egresos y facturas",
-    cta: "Entrar a Gastos",
-    icon: Receipt,
-    iconActive: Banknote,
-    href: "/kore/gastos",
-    allowedRoles: ["super", "admin", "finanzas"],
-    features: [
-      { label: "Facturas y recibos", iconFrom: Receipt, iconTo: ClipboardList },
-      { label: "Control deducible", iconFrom: CheckSquare, iconTo: ListChecks },
-      { label: "Rentabilidad por proyecto", iconFrom: TrendingUp, iconTo: ChartBar },
-    ],
-  },
-  {
-    id: "inbox",
-    title: "Bandeja",
-    subtitle: "Alertas y",
-    desc: "Historial permanente de notificaciones por módulo y preferencias push.",
-    badge: "Notificaciones",
-    cta: "Entrar a Bandeja",
-    icon: Inbox,
-    iconActive: CalendarDays,
-    href: "/kore/inbox",
-    features: [
-      { label: "Historial persistente", iconFrom: Inbox, iconTo: ClipboardList },
-      { label: "Filtros por módulo", iconFrom: ListChecks, iconTo: CheckSquare },
-      { label: "Web Push configurable", iconFrom: ClockNode, iconTo: CalendarDays },
-    ],
-  },
-  {
-    id: "calendario",
-    title: "Calendario",
-    subtitle: "Módulo de",
-    desc: "Agenda, fechas clave y seguimiento de actividades del equipo.",
-    badge: "Agenda y fechas",
-    cta: "Entrar a Calendario",
-    icon: Calendar,
-    iconActive: CalendarDays,
-    href: "/kore/calendario",
-    allowedRoles: ["super", "admin", "proyectos", "finanzas", "member"],
-    features: [
-      { label: "Agenda del equipo", iconFrom: Calendar, iconTo: CalendarDays },
-      { label: "Fechas clave y entregas", iconFrom: ClockNode, iconTo: CalendarDays },
-      { label: "Seguimiento diario", iconFrom: ClipboardList, iconTo: CheckSquare },
+      { label: "Control de gastos", iconFrom: Receipt, iconTo: ClipboardList },
     ],
   },
 ];
@@ -556,7 +469,7 @@ export function Dashboard() {
                     <ReceiptIcon className="size-3.5 text-primary" />
                     Últimos gastos
                   </span>
-                  <Link href="/kore/gastos" className="text-[10px] font-bold text-primary hover:underline">
+                  <Link href="/kore/finanzas/gastos" className="text-[10px] font-bold text-primary hover:underline">
                     Ver
                   </Link>
                 </div>
@@ -631,7 +544,7 @@ export function Dashboard() {
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.35, ease: "easeOut" }}
-          className="hidden grid-cols-1 gap-6 md:grid md:grid-cols-2 xl:grid-cols-4"
+          className="hidden grid-cols-1 gap-6 md:grid md:grid-cols-3"
         >
           {visibleModules.map((mod) => (
             <DashboardModuleCardDesktop

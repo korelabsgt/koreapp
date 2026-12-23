@@ -167,7 +167,7 @@ function ClienteFilaMenu({
   );
 }
 
-export default function ClientesDashboard() {
+export default function ClientesDashboard({ embedded = false }: { embedded?: boolean } = {}) {
   const router = useRouter();
 
   const { data: clientes = [], isLoading: loading } = useClientes();
@@ -273,23 +273,30 @@ export default function ClientesDashboard() {
 
   return (
     <>
-      <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-2 px-0 pt-2 pb-8 text-foreground sm:gap-5 md:px-6 md:pt-6">
-        <header className="flex flex-wrap items-end justify-between gap-2 px-2 md:px-1">
-          <div className="space-y-1">
-            <button
-              type="button"
-              onClick={() => router.push("/kore")}
-              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
-            >
-              <ArrowLeft className="size-3.5" />
-              Volver
-            </button>
-            <h1 className="text-xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
-              Gestión de <span className="text-primary">Clientes</span>
-            </h1>
-          </div>
-          <ModuleInboxButton module="clients" />
-        </header>
+      <div
+        className={cn(
+          "relative flex w-full flex-col gap-3 text-foreground sm:gap-5",
+          !embedded && "mx-auto max-w-7xl px-0 pt-3 pb-8 md:px-6 md:pt-6",
+        )}
+      >
+        {!embedded ? (
+          <header className="flex flex-wrap items-end justify-between gap-2 px-3 md:px-0">
+            <div className="space-y-1">
+              <button
+                type="button"
+                onClick={() => router.push("/kore/comercial")}
+                className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
+              >
+                <ArrowLeft className="size-3.5" />
+                Volver
+              </button>
+              <h1 className="text-xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
+                Gestión de <span className="text-primary">Clientes</span>
+              </h1>
+            </div>
+            <ModuleInboxButton module="clients" />
+          </header>
+        ) : null}
 
         <div
           className={cn("flex w-full min-w-0 flex-col", koreTableCardShellClass)}

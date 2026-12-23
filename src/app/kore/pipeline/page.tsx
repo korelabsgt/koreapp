@@ -1,5 +1,5 @@
-import { PipelineClient } from "@/components/(Kore)/pipeline/PipelineClient";
+import { redirect } from "next/navigation";
 
 export default function PipelinePage() {
-  return <PipelineClient />;
+  redirect("/kore/comercial/pipeline");
 }

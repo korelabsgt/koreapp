@@ -1,7 +1,7 @@
 import MantenimientoProyectos from "@/components/(Kore)/proyectos/MantenimientoProyectos/MantenimientoProyectos";
 
 export const metadata = {
-  title: "Mantenimiento de Proyectos | KOREapp",
+  title: "Mantenimiento de Proyectos - Kore",
   description:
     "Gestiona los cobros mensuales de mantenimiento de los proyectos activos.",
 };

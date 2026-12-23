@@ -138,7 +138,7 @@ export default function Header() {
             </div>
           </div>
 
-          {mounted && !isRoot ? (
+          {mounted && user && pathname.startsWith("/kore") ? (
             <div className="min-w-0 w-full py-1.5 md:py-0 md:pb-0.5 md:pt-1">
               <BreadcrumbNav />
             </div>

@@ -41,6 +41,7 @@ import {
 import {
   koreTableAccentBarClass,
   koreTableBodyRowClass,
+  koreTableCardShellClass,
   koreTableCellDividerClass,
   koreTableHeadRowClass,
 } from "@/components/ui/kore-table";
@@ -83,7 +84,7 @@ const EMPTY_ITEM: EditableItem = {
   discount: "0",
 };
 
-export function CotizacionesClient() {
+export function CotizacionesClient({ embedded = false }: { embedded?: boolean } = {}) {
   const { organization } = useUserContext();
   const currency = organization?.currency || "GTQ";
   const queryClient = useQueryClient();
@@ -222,32 +223,39 @@ export function CotizacionesClient() {
   };
 
   return (
-    <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-2 px-0 pt-2 pb-8 text-foreground sm:gap-5 md:px-6 md:pt-6">
-      <div className="flex flex-col gap-3 px-2 sm:flex-row sm:items-end sm:justify-between md:px-1">
-        <div className="space-y-1">
-          <Link
-            href="/kore"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:opacity-80"
-          >
-            <ArrowLeft className="size-3.5" />
-            Volver
-          </Link>
-          <h1 className="text-xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
-            Gestión de <span className="text-primary">Cotizaciones</span>
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Emite propuestas comerciales en PDF y conviértelas en proyectos en un clic.
-          </p>
-        </div>
+    <div
+      className={cn(
+        "relative flex w-full flex-col gap-3 text-foreground sm:gap-5",
+        !embedded && "mx-auto max-w-7xl px-0 pt-3 pb-8 md:px-6 md:pt-6",
+      )}
+    >
+      {!embedded ? (
+        <div className="flex flex-col gap-3 px-3 sm:flex-row sm:items-end sm:justify-between md:px-0">
+          <div className="space-y-1">
+            <Link
+              href="/kore/comercial"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:opacity-80"
+            >
+              <ArrowLeft className="size-3.5" />
+              Volver
+            </Link>
+            <h1 className="text-xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
+              Gestión de <span className="text-primary">Cotizaciones</span>
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Emite propuestas comerciales en PDF y conviértelas en proyectos en un clic.
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <ModuleInboxButton module="quotes" />
+          <div className="flex flex-wrap items-center gap-2">
+            <ModuleInboxButton module="quotes" />
+          </div>
         </div>
-      </div>
+      ) : null}
 
-      <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+      <div className={koreTableCardShellClass}>
         <div className={koreTableAccentBarClass} aria-hidden />
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5 dark:border-zinc-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-300/80 px-5 py-3.5 dark:border-zinc-600/70">
           <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider">
             <FileSpreadsheet className="size-4 text-primary" />
             Cotizaciones ({quotes.length})
@@ -276,22 +284,22 @@ export function CotizacionesClient() {
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className={koreTableHeadRowClass}>
-                  <th className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
                     Número
                   </th>
-                  <th className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
                     Propuesta
                   </th>
-                  <th className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
                     Cliente
                   </th>
-                  <th className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
                     Total
                   </th>
-                  <th className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
                     Estado
                   </th>
-                  <th className="px-4 py-3 text-center">Acciones</th>
+                  <th className="px-4 py-3.5 text-center">Acciones</th>
                 </tr>
               </thead>
               <tbody>

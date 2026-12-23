@@ -90,7 +90,7 @@ function formatMoney(val: number): string {
   }).format(val);
 }
 
-export default function MantenimientoProyectos() {
+export default function MantenimientoProyectos({ embedded = false }: { embedded?: boolean } = {}) {
   const router = useRouter();
   const { effectiveRole } = useUserContext();
   const isDeveloper = effectiveRole === "proyectos";
@@ -150,25 +150,32 @@ export default function MantenimientoProyectos() {
     : activeProyectos.slice(rowOffset, rowOffset + pageSize);
 
   return (
-    <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-2 overflow-x-hidden px-0 pt-2 pb-8 text-foreground sm:gap-5 md:px-6 md:pt-6">
-      <div className="flex flex-col items-start justify-between gap-3 px-2 sm:flex-row sm:items-center sm:gap-4 md:px-1">
-        <div className="space-y-1">
-          <button
-            type="button"
-            onClick={() => router.push("/kore/proyectos")}
-            className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
-          >
-            <ArrowLeft className="size-3.5" />
-            Volver
-          </button>
-          <h1 className="text-xl font-black uppercase tracking-tight sm:text-3xl">
-            Gestión de <span className="text-primary">Mantenimiento</span>
-          </h1>
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Proyectos con cobro mensual activo
-          </p>
+    <div
+      className={cn(
+        "relative flex w-full flex-col gap-3 overflow-x-hidden text-foreground sm:gap-5",
+        !embedded && "mx-auto max-w-7xl px-0 pt-3 pb-8 md:px-6 md:pt-6",
+      )}
+    >
+      {!embedded ? (
+        <div className="flex flex-col items-start justify-between gap-3 px-3 sm:flex-row sm:items-center sm:gap-4 md:px-0">
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => router.push("/kore/proyectos")}
+              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
+            >
+              <ArrowLeft className="size-3.5" />
+              Volver
+            </button>
+            <h1 className="text-xl font-black uppercase tracking-tight sm:text-3xl">
+              Gestión de <span className="text-primary">Mantenimiento</span>
+            </h1>
+            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Proyectos con cobro mensual activo
+            </p>
+          </div>
         </div>
-      </div>
+      ) : null}
 
       <div className={cn("flex w-full min-w-0 flex-col", koreTableCardShellClass)}>
         <div className={koreTableAccentBarClass} aria-hidden />

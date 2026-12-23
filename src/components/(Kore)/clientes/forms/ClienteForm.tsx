@@ -297,10 +297,6 @@ function ClienteFormContent() {
               </>
             )}
           </h1>
-          <p className="text-xs text-muted-foreground">
-            Los campos marcados con{" "}
-            <span className="font-bold text-primary">*</span> son obligatorios
-          </p>
         </div>
       </header>
 

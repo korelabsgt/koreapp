@@ -35,6 +35,7 @@ import {
 import {
   koreTableAccentBarClass,
   koreTableBodyRowClass,
+  koreTableCardShellClass,
   koreTableCellDividerClass,
   koreTableHeadRowClass,
 } from "@/components/ui/kore-table";
@@ -236,7 +237,7 @@ export function CobrosPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 px-3 sm:grid-cols-3 md:px-0">
         <div className="rounded-2xl border border-border bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
             Cobrado en plan
@@ -263,9 +264,9 @@ export function CobrosPanel() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+      <div className={koreTableCardShellClass}>
         <div className={koreTableAccentBarClass} aria-hidden />
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5 dark:border-zinc-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-300/80 px-5 py-3.5 dark:border-zinc-600/70">
           <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider">
             <Wallet className="size-4 text-primary" />
             Plan de Pagos y Cuentas por Cobrar ({filtered.length})
@@ -321,22 +322,22 @@ export function CobrosPanel() {
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className={koreTableHeadRowClass}>
-                  <th className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
                     Proyecto
                   </th>
-                  <th className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
                     Concepto
                   </th>
-                  <th className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
                     Vencimiento
                   </th>
-                  <th className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
                     Monto
                   </th>
-                  <th className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
                     Estado
                   </th>
-                  <th className="px-4 py-3 text-center">Acciones</th>
+                  <th className="px-4 py-3.5 text-center">Acciones</th>
                 </tr>
               </thead>
               <tbody>

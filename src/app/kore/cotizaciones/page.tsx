@@ -1,5 +1,5 @@
-import { CotizacionesClient } from "@/components/(Kore)/cotizaciones/CotizacionesClient";
+import { redirect } from "next/navigation";
 
 export default function CotizacionesPage() {
-  return <CotizacionesClient />;
+  redirect("/kore/comercial/cotizaciones");
 }

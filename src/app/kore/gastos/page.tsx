@@ -1,5 +1,5 @@
-import { GastosClient } from "@/components/(Kore)/gastos/GastosClient";
+import { redirect } from "next/navigation";
 
 export default function GastosPage() {
-  return <GastosClient />;
+  redirect("/kore/finanzas/gastos");
 }
