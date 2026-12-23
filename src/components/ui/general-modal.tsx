@@ -247,9 +247,9 @@ export const ModalSubmit = React.forwardRef<
     type="submit"
     disabled={disabled || isLoading}
     className={cn(
-      "inline-flex h-11 items-center justify-center rounded-xl border-2 border-celeste-kore bg-transparent px-8 py-2 text-sm font-black uppercase tracking-widest text-celeste-kore shadow-sm transition-all outline-none cursor-pointer",
-      "hover:bg-celeste-kore/10 hover:shadow-md active:scale-95",
-      "focus-visible:ring-4 focus-visible:ring-celeste-kore/20",
+      "inline-flex h-11 items-center justify-center rounded-xl border border-primary bg-transparent px-8 py-2 text-xs font-bold uppercase tracking-wider text-primary shadow-none transition-colors outline-none cursor-pointer",
+      "hover:bg-primary/10 active:scale-[0.98]",
+      "focus-visible:ring-2 focus-visible:ring-primary/30",
       "disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
       className
     )}
@@ -307,7 +307,7 @@ export function ModalConfirmDelete({
           type="button"
           onClick={onCancel}
           disabled={isDeleting}
-          className="text-xs font-bold px-4 py-2 rounded-lg hover:bg-muted text-muted-foreground transition-colors disabled:opacity-50 cursor-pointer"
+          className="cursor-pointer rounded-xl border border-primary/60 bg-transparent px-4 py-2 text-xs font-bold text-primary transition-colors hover:border-primary hover:bg-primary/10 disabled:opacity-50"
         >
           Cancelar
         </button>
@@ -315,7 +315,7 @@ export function ModalConfirmDelete({
           type="button"
           onClick={onConfirm}
           disabled={isDeleting}
-          className="text-xs font-black uppercase tracking-widest px-4 py-2 rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90 transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+          className="flex cursor-pointer items-center gap-2 rounded-xl border border-destructive bg-transparent px-4 py-2 text-xs font-bold uppercase tracking-wider text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
         >
           {isDeleting ? loadingText : confirmText}
         </button>

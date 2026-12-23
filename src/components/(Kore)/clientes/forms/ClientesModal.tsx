@@ -14,6 +14,13 @@ import {
 
 import { Proyecto } from "@/components/(Kore)/proyectos/lib/zod";
 import { getEstadoProyectoBadgeClass, normalizeEstadoProyecto } from "@/components/(Kore)/proyectos/lib/helpers";
+import {
+  koreTableAccentBarClass,
+  koreTableBodyRowClass,
+  koreTableCellDividerClass,
+  koreTableHeadRowClass,
+} from "@/components/ui/kore-table";
+import { cn } from "@/lib/utils";
 
 interface ClientProjectItem {
   id: string;
@@ -322,50 +329,58 @@ export default function ClientesModal({
                                 Desglose de Proyectos
                               </h4>
                               
-                              <div className="overflow-x-auto rounded-xl border border-border/50">
-                                <table className="w-full text-left text-xs border-collapse">
-                                  <thead className="bg-celeste-kore/10 dark:bg-celeste-kore/20 border-b border-white/10">
-                                    <tr className="text-[9px] text-celeste-kore dark:text-white uppercase pb-1 tracking-widest">
-                                      <th className="px-4 py-3 font-black">Código</th>
-                                      <th className="px-4 py-3 font-black">Nombre Proyecto</th>
-                                      <th className="px-4 py-3 font-black">Estado</th>
-                                      <th className="px-4 py-3 font-black text-right">Monto</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {client.proyectosList.map((proj: ClientProjectItem) => (
-                                      <tr
-                                        key={proj.id}
-                                        className="border-b border-white/5 last:border-0 hover:bg-white/5 even:bg-white/[0.02] odd:bg-transparent transition-colors"
-                                      >
-                                        <td className="px-4 py-3 font-mono text-[10px] text-white">
-                                          <span className="font-bold text-celeste-kore bg-celeste-kore/10 px-1.5 py-0.5 rounded border border-celeste-kore/20">
-                                            {getCode(proj.id)}
-                                          </span>
+                              <div className="overflow-hidden rounded-xl border border-border bg-white dark:border-zinc-700 dark:bg-zinc-900">
+                                <div className={koreTableAccentBarClass} aria-hidden />
+                                <div className="overflow-x-auto">
+                                  <table className="w-full border-collapse text-left text-xs">
+                                    <thead>
+                                      <tr className={koreTableHeadRowClass}>
+                                        <th className={cn("w-0 whitespace-nowrap px-3 py-3 text-center", koreTableCellDividerClass)}>
+                                          Código
+                                        </th>
+                                        <th className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                                          Nombre Proyecto
+                                        </th>
+                                        <th className={cn("w-0 whitespace-nowrap px-3 py-3 text-center", koreTableCellDividerClass)}>
+                                          Estado
+                                        </th>
+                                        <th className="w-0 whitespace-nowrap px-4 py-3 text-center">
+                                          Monto
+                                        </th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {client.proyectosList.map((proj: ClientProjectItem) => (
+                                        <tr key={proj.id} className={koreTableBodyRowClass}>
+                                          <td className={cn("w-0 whitespace-nowrap px-3 py-3 text-center font-mono text-[10px]", koreTableCellDividerClass)}>
+                                            <span className="rounded border border-primary/20 bg-primary/10 px-1.5 py-0.5 font-bold text-primary">
+                                              {getCode(proj.id)}
+                                            </span>
+                                          </td>
+                                          <td className={cn("px-4 py-3 font-semibold text-foreground", koreTableCellDividerClass)}>
+                                            {proj.nombre}
+                                          </td>
+                                          <td className={cn("w-0 whitespace-nowrap px-3 py-3 text-center", koreTableCellDividerClass)}>
+                                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[9px] font-black uppercase border tracking-wider ${getEstadoProyectoBadgeClass(proj.estado)}`}>
+                                              {normalizeEstadoProyecto(proj.estado)}
+                                            </span>
+                                          </td>
+                                          <td className="w-0 whitespace-nowrap px-4 py-3 text-right font-bold tabular-nums text-foreground">
+                                            Q{proj.precio.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                      <tr className="border-t border-border bg-primary/5 font-bold dark:border-zinc-700">
+                                        <td colSpan={3} className={cn("px-4 py-3.5 text-right text-[10px] font-black uppercase tracking-widest text-muted-foreground", koreTableCellDividerClass)}>
+                                          Total Inversión:
                                         </td>
-                                        <td className="px-4 py-3 font-semibold text-white">
-                                          {proj.nombre}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[9px] font-black uppercase border tracking-wider ${getEstadoProyectoBadgeClass(proj.estado)}`}>
-                                            {normalizeEstadoProyecto(proj.estado)}
-                                          </span>
-                                        </td>
-                                        <td className="px-4 py-3 text-right font-black text-white">
-                                          Q{proj.precio.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                                        <td className="px-4 py-3.5 text-right text-sm font-black tabular-nums text-primary">
+                                          Q{client.totalPagado.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                                         </td>
                                       </tr>
-                                    ))}
-                                    <tr className="border-t border-white/10 font-bold bg-white/5">
-                                      <td colSpan={3} className="px-4 py-4 text-right pr-4 text-[9px] font-black uppercase text-muted-foreground tracking-widest">
-                                        Total Inversión:
-                                      </td>
-                                      <td className="px-4 py-4 text-right font-black text-celeste-kore text-sm">
-                                        Q{client.totalPagado.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-                                      </td>
-                                    </tr>
-                                  </tbody>
-                                </table>
+                                    </tbody>
+                                  </table>
+                                </div>
                               </div>
                             </div>
                           </motion.div>

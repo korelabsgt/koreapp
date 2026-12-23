@@ -3,6 +3,7 @@ import Header from "@/components/(base)/layout/header";
 import Providers from "@/components/(base)/providers/QueryProviders";
 import { UserProvider } from "@/components/(base)/providers/UserProvider";
 import { ThemeProvider } from "@/components/(base)/theme/provider";
+import { getTenantContext } from "@/lib/bms/tenant";
 import { createClient } from "@/utils/supabase/server";
 import * as motion from "framer-motion/client";
 import type { Metadata, Viewport } from "next";
@@ -55,6 +56,20 @@ export default async function RootLayout({
     data: { user },
   } = await supabase.auth.getUser();
 
+  const tenantCtx = user ? await getTenantContext() : null;
+  let initialOrganization = tenantCtx?.organization ?? null;
+  if (initialOrganization?.logo_url && !initialOrganization.logo_url.startsWith("http") && !initialOrganization.logo_url.startsWith("/")) {
+    const { data: signed } = await supabase.storage
+      .from("bms-files")
+      .createSignedUrl(initialOrganization.logo_url, 3600);
+    if (signed?.signedUrl) {
+      initialOrganization = {
+        ...initialOrganization,
+        logo_signed_url: signed.signedUrl,
+      };
+    }
+  }
+
   return (
     <html lang="es" className="dark" suppressHydrationWarning>
       <body
@@ -70,7 +85,11 @@ export default async function RootLayout({
             disableTransitionOnChange
           >
             <AppBackground />
-            <UserProvider user={user}>
+            <UserProvider
+              user={user}
+              initialProfile={tenantCtx?.profile ?? null}
+              initialOrganization={initialOrganization}
+            >
               <Header />
               <main className="relative z-10 flex w-full flex-1 flex-col">
                 {children}

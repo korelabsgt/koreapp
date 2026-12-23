@@ -1,19 +1,26 @@
 "use client";
 
-import { useState, useEffect, useActionState } from "react";
+import { useState, useEffect, useActionState, useCallback } from "react";
+import { motion } from "framer-motion";
 import { login, getPublicAppSettings, type ActionState } from "./actions";
 import { getPasskeyOptions, verifyPasskey } from "./passkeys/passkeys-actions";
 import { startAuthentication } from "@simplewebauthn/browser";
 import { MagicCard } from "@/components/ui/magic-card";
-import { MorphIcon } from "morphicons/react";
-import { Eye, EyeOff, LogIn as LogInIcon, ArrowRight } from "lucide";
-import { Fingerprint, ScanFace, KeyRound, ArrowBigUpDash } from "lucide-react";
-import Image from "next/image";
+import {
+  Eye,
+  EyeOff,
+  Fingerprint,
+  ScanFace,
+  KeyRound,
+  User,
+  ArrowBigUpDash,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTheme } from "next-themes";
 import Swal from "sweetalert2";
-
+import { AuroraText } from "@/components/ui/aurora-text";
+import LogoKoreLogin from "@/components/(Kore)/logo/LogoKoreLogin";
 
 export default function LogIn() {
   const [mounted, setMounted] = useState(false);
@@ -25,7 +32,6 @@ export default function LogIn() {
   const [isPasskeysEnabled, setIsPasskeysEnabled] = useState<boolean>(false);
   const [isCapsLockOn, setIsCapsLockOn] = useState(false);
   const [isLoadingSettings, setIsLoadingSettings] = useState(true);
-  const [loginHovered, setLoginHovered] = useState(false);
   const { theme } = useTheme();
 
   const handleKeyUpDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -37,37 +43,47 @@ export default function LogIn() {
     null,
   );
 
-  const showError = (message: string) => {
-    const isDark = theme === "dark";
-    Swal.fire({
-      icon: "error",
-      title: "Error de Acceso",
-      text: message,
-      background: isDark ? "#09090b" : "#ffffff",
-      color: isDark ? "#ffffff" : "#09090b",
-      confirmButtonColor: "#ea580c",
-      customClass: {
-        popup: cn(
-          "rounded-3xl border backdrop-blur-xl transition-colors duration-300",
-          isDark ? "border-white/10 shadow-2xl" : "border-black/10 shadow-lg",
-        ),
-      },
-    });
-  };
+  const showError = useCallback(
+    (message: string) => {
+      const isDark = theme === "dark";
+      Swal.fire({
+        icon: "error",
+        title: "Error de Acceso",
+        text: message,
+        background: isDark ? "#09090b" : "#ffffff",
+        color: isDark ? "#ffffff" : "#09090b",
+        confirmButtonColor: "#ea580c",
+        customClass: {
+          popup: cn(
+            "rounded-3xl border backdrop-blur-xl transition-colors duration-300",
+            isDark ? "border-white/10 shadow-2xl" : "border-black/10 shadow-lg",
+          ),
+        },
+      });
+    },
+    [theme],
+  );
 
   useEffect(() => {
     setMounted(true);
-    getPublicAppSettings().then((settings) => {
-      const passkeysEnabled = settings?.enable_passkeys ?? false;
-      const hasLocalPasskey = localStorage.getItem("cermad-device-passkey-enabled") === "true";
-      
-      const shouldShowPasskeys = passkeysEnabled && hasLocalPasskey;
-      setIsPasskeysEnabled(shouldShowPasskeys);
-      if (!shouldShowPasskeys) {
+    getPublicAppSettings()
+      .then((settings) => {
+        const passkeysEnabled = settings?.enable_passkeys ?? false;
+        const hasLocalPasskey =
+          localStorage.getItem("cermad-device-passkey-enabled") === "true";
+
+        const shouldShowPasskeys = passkeysEnabled && hasLocalPasskey;
+        setIsPasskeysEnabled(shouldShowPasskeys);
+        if (!shouldShowPasskeys) {
+          setShowCredentials(true);
+        }
+        setIsLoadingSettings(false);
+      })
+      .catch(() => {
+        setIsPasskeysEnabled(false);
         setShowCredentials(true);
-      }
-      setIsLoadingSettings(false);
-    });
+        setIsLoadingSettings(false);
+      });
   }, []);
 
   useEffect(() => {
@@ -80,8 +96,7 @@ export default function LogIn() {
     } else if (state?.message) {
       showError(state.message);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, theme]);
+  }, [state, showError]);
 
   const handlePasskeyLogin = async () => {
     setIsPasskeyPending(true);
@@ -120,41 +135,37 @@ export default function LogIn() {
   if (!mounted) return null;
 
   return (
-    <div className="relative flex-1 flex flex-col items-center justify-center w-full bg-transparent z-0 overflow-hidden">
-      <div className="relative w-full max-w-md px-6 md:px-12 pb-12 z-10">
+    <div className="relative flex w-full flex-1 flex-col items-center justify-center pb-12">
+      <motion.div
+        initial={{ opacity: 0, y: 28 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: [0.25, 1, 0.5, 1] }}
+        className="relative w-full max-w-lg px-6 md:max-w-xl md:px-12"
+      >
         <MagicCard
           gradientFrom="#B7494E"
-          gradientTo="#B7494E"
-          gradientEnd="#000000"
-          gradientMidStop={34}
-          gradientSize={460}
-          className="rounded-3xl border border-border/50 bg-white/40 dark:bg-black backdrop-blur-xl shadow-2xl overflow-visible!"
+          gradientTo="#dc2626"
+          className="rounded-3xl border border-border/50 bg-background shadow-2xl overflow-visible!"
         >
-          <div className="flex flex-col items-center px-10 pt-10 text-center">
-            <div className="flex w-full flex-col items-center gap-0">
-              <Image
-                src="/kore/kore.png"
-                alt="KORE"
-                width={320}
-                height={120}
-                className="w-full h-auto object-contain"
-                priority
-              />
-              <p className="-mt-2 w-full text-center text-sm font-bold uppercase tracking-[0.2em] text-white md:text-base">
+          <div className="flex flex-col items-center space-y-5 p-10 border-b border-border/50 text-center">
+            <div className="w-full">
+              <LogoKoreLogin />
+            </div>
+
+            <div className="space-y-1">
+              <h3 className="text-xl font-bold tracking-tight sm:text-2xl">
+                <AuroraText colors={["#B7494E", "#dc2626", "#991b1b", "#ef4444"]}>
+                  KOREapp
+                </AuroraText>
+              </h3>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
                 Software Engineering
               </p>
             </div>
           </div>
 
-          <div className="flex items-center px-10 py-6">
-            <div className="flex h-1 w-full shrink-0">
-              <div className="flex-1 bg-secondary" />
-              <div className="flex-1 bg-primary" />
-            </div>
-          </div>
-
           {isLoadingSettings ? (
-            <div className="flex flex-col gap-6 px-10 pb-10 pt-0 w-full animate-in fade-in duration-500">
+            <div className="flex flex-col gap-6 p-10 w-full animate-in fade-in duration-500">
               <div className="flex flex-col gap-6">
                 <div className="grid gap-2">
                   <Skeleton className="h-4 w-16" />
@@ -172,7 +183,7 @@ export default function LogIn() {
               action={formAction}
               className={cn(
                 "transition-all duration-500 flex flex-col",
-                showCredentials ? "gap-6 px-10 pb-10 pt-0" : "gap-0 px-10 pb-10 pt-0"
+                showCredentials ? "gap-6 p-10" : "gap-0 px-10 pb-10 pt-8",
               )}
             >
               <div
@@ -185,7 +196,7 @@ export default function LogIn() {
               >
                 <div className="overflow-hidden p-2 -m-2 flex flex-col gap-6">
                   <div className="grid gap-2">
-                    <label className="text-sm font-semibold text-white">
+                    <label className="text-sm font-semibold text-foreground/70">
                       Usuario
                     </label>
                     <input
@@ -194,7 +205,7 @@ export default function LogIn() {
                       placeholder="Tu usuario"
                       required={showCredentials}
                       value={username}
-                      className="flex h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900/50 px-3 py-2 text-sm text-white placeholder:text-zinc-500 transition-all focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 focus:placeholder:text-primary/60 focus:placeholder:font-bold"
+                      className="flex h-10 w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_transparent] [&:-webkit-autofill]:[-webkit-text-fill-color:inherit]"
                       onChange={(e) =>
                         setUsername(e.target.value.toLowerCase().trim())
                       }
@@ -202,12 +213,18 @@ export default function LogIn() {
                     <input
                       type="hidden"
                       name="email"
-                      value={username ? `${username}@app.com` : ""}
+                      value={
+                        username.includes("@")
+                          ? username
+                          : username
+                            ? `${username}@app.com`
+                            : ""
+                      }
                     />
                   </div>
 
                   <div className="grid gap-2">
-                    <label className="flex items-center gap-2 text-sm font-semibold text-white">
+                    <label className="flex items-center gap-2 text-sm font-semibold text-foreground/70">
                       Contraseña
                       {isCapsLockOn && (
                         <span className="text-[10px] text-amber-500 font-bold uppercase animate-pulse">
@@ -217,7 +234,10 @@ export default function LogIn() {
                     </label>
                     <div className="relative">
                       {isCapsLockOn && (
-                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-amber-500 pointer-events-none" title="Mayúsculas activadas">
+                        <div
+                          className="absolute left-3 top-1/2 -translate-y-1/2 text-amber-500 pointer-events-none"
+                          title="Mayúsculas activadas"
+                        >
                           <ArrowBigUpDash className="size-4" />
                         </div>
                       )}
@@ -231,22 +251,21 @@ export default function LogIn() {
                         onKeyDown={handleKeyUpDown}
                         onKeyUp={handleKeyUpDown}
                         className={cn(
-                          "flex h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900/50 py-2 text-sm text-white placeholder:text-zinc-500 pr-10 transition-all focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 focus:placeholder:text-primary/60 focus:placeholder:font-bold",
-                          isCapsLockOn ? "pl-9" : "pl-3"
+                          "flex h-10 w-full rounded-lg border border-input bg-transparent py-2 text-sm pr-10 transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_transparent] [&:-webkit-autofill]:[-webkit-text-fill-color:inherit]",
+                          isCapsLockOn ? "pl-9" : "pl-3",
                         )}
                         placeholder="••••••••"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 cursor-pointer text-muted-foreground hover:text-foreground"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 cursor-pointer"
                       >
-                        <MorphIcon
-                          icon={showPassword ? EyeOff : Eye}
-                          size={16}
-                          strokeWidth={2}
-                          spring="snappy"
-                        />
+                        {showPassword ? (
+                          <EyeOff className="size-4" />
+                        ) : (
+                          <Eye className="size-4" />
+                        )}
                       </button>
                     </div>
                   </div>
@@ -262,27 +281,17 @@ export default function LogIn() {
                       setShowCredentials(true);
                     }
                   }}
-                  onMouseEnter={() => setLoginHovered(true)}
-                  onMouseLeave={() => setLoginHovered(false)}
-                  className="w-full h-16 inline-flex items-center justify-center gap-3 rounded-xl text-lg font-black transition-all duration-300 bg-zinc-900 hover:bg-zinc-800 text-white cursor-pointer active:scale-[0.98] disabled:opacity-50"
+                  className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-all duration-300 bg-secondary hover:bg-secondary/90 hover:border-border/80 hover:shadow-md border border-border text-secondary-foreground cursor-pointer active:scale-[0.98] disabled:opacity-50"
                   disabled={showCredentials && (isPending || isPasskeyPending)}
                 >
-                  <span className="font-black">
+                  <User className="size-4 text-secondary-foreground/70" />
+                  <span>
                     {!showCredentials
                       ? "Iniciar sesión con contraseña"
                       : isPending
                         ? "Verificando..."
                         : "Entrar ahora"}
                   </span>
-                  {!isPending && (
-                    <MorphIcon
-                      icon={loginHovered ? ArrowRight : LogInIcon}
-                      size={24}
-                      strokeWidth={2.5}
-                      spring="snappy"
-                      className="text-white"
-                    />
-                  )}
                 </button>
                 {isPasskeysEnabled && (
                   <>
@@ -291,7 +300,9 @@ export default function LogIn() {
                         <span className="w-full border-t border-border/50" />
                       </div>
                       <div className="relative flex justify-center text-xs uppercase font-bold tracking-widest">
-                        <span className="bg-card px-3 text-muted-foreground/70">O</span>
+                        <span className="bg-background px-3 text-muted-foreground/70">
+                          O
+                        </span>
                       </div>
                     </div>
 
@@ -304,7 +315,9 @@ export default function LogIn() {
                       {isPasskeyPending ? (
                         <div className="flex flex-col items-center gap-3">
                           <div className="size-6 rounded-full border-2 border-secondary-foreground/30 border-t-secondary-foreground animate-spin" />
-                          <span className="text-sm font-bold">Esperando dispositivo...</span>
+                          <span className="text-sm font-bold">
+                            Esperando dispositivo...
+                          </span>
                         </div>
                       ) : (
                         <>
@@ -327,7 +340,7 @@ export default function LogIn() {
             </form>
           )}
         </MagicCard>
-      </div>
+      </motion.div>
     </div>
   );
 }

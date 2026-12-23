@@ -10,20 +10,24 @@ export { ESTADOS_PROYECTO, normalizeEstadoProyecto };
 export type { EstadoProyecto };
 
 export const ESTADO_PROYECTO_CHART_COLOR: Record<EstadoProyecto, string> = {
-  "En progreso": "#f59e0b",
-  Activo: "#22c55e",
+  "En curso": "#f59e0b",
+  "En revisión": "#0ea5e9",
   "En pausa": "#B7494E",
+  Finalizado: "#22c55e",
 };
 
 export function getEstadoProyectoBadgeClass(estado: string): string {
   const normalized = normalizeEstadoProyecto(estado);
-  if (normalized === "En progreso") {
+  if (normalized === "En curso") {
     return "bg-amber-500/10 text-amber-600 border-amber-500/25 dark:text-amber-400";
   }
-  if (normalized === "Activo") {
-    return "bg-green-500/10 text-green-600 border-green-500/25 dark:text-green-400";
+  if (normalized === "En revisión") {
+    return "bg-sky-500/10 text-sky-600 border-sky-500/25 dark:text-sky-400";
   }
-  return "bg-celeste-kore/10 text-celeste-kore border-celeste-kore/20";
+  if (normalized === "Finalizado") {
+    return "bg-emerald-500/10 text-emerald-600 border-emerald-500/25 dark:text-emerald-400";
+  }
+  return "bg-primary/10 text-primary border-primary/25";
 }
 
 const ESTADO_MENU_ITEM_BASE =
@@ -36,7 +40,7 @@ export function getEstadoProyectoMenuItemClass(
   const normalized = normalizeEstadoProyecto(estado);
   const isCurrent = options?.isCurrent ?? false;
 
-  if (normalized === "En progreso") {
+  if (normalized === "En curso") {
     return cn(
       ESTADO_MENU_ITEM_BASE,
       "hover:!bg-amber-500/10 hover:!text-amber-600 focus:!bg-amber-500/10 focus:!text-amber-600 data-[highlighted]:!bg-amber-500/10 data-[highlighted]:!text-amber-600 dark:hover:!text-amber-400 dark:focus:!text-amber-400 dark:data-[highlighted]:!text-amber-400",
@@ -44,18 +48,26 @@ export function getEstadoProyectoMenuItemClass(
     );
   }
 
-  if (normalized === "Activo") {
+  if (normalized === "En revisión") {
     return cn(
       ESTADO_MENU_ITEM_BASE,
-      "hover:!bg-green-500/10 hover:!text-green-600 focus:!bg-green-500/10 focus:!text-green-600 data-[highlighted]:!bg-green-500/10 data-[highlighted]:!text-green-600 dark:hover:!text-green-400 dark:focus:!text-green-400 dark:data-[highlighted]:!text-green-400",
-      isCurrent && "text-green-600 dark:text-green-400",
+      "hover:!bg-sky-500/10 hover:!text-sky-600 focus:!bg-sky-500/10 focus:!text-sky-600 data-[highlighted]:!bg-sky-500/10 data-[highlighted]:!text-sky-600 dark:hover:!text-sky-400 dark:focus:!text-sky-400 dark:data-[highlighted]:!text-sky-400",
+      isCurrent && "text-sky-600 dark:text-sky-400",
+    );
+  }
+
+  if (normalized === "Finalizado") {
+    return cn(
+      ESTADO_MENU_ITEM_BASE,
+      "hover:!bg-emerald-500/10 hover:!text-emerald-600 focus:!bg-emerald-500/10 focus:!text-emerald-600 data-[highlighted]:!bg-emerald-500/10 data-[highlighted]:!text-emerald-600 dark:hover:!text-emerald-400 dark:focus:!text-emerald-400 dark:data-[highlighted]:!text-emerald-400",
+      isCurrent && "text-emerald-600 dark:text-emerald-400",
     );
   }
 
   return cn(
     ESTADO_MENU_ITEM_BASE,
-    "hover:!bg-celeste-kore/10 hover:!text-celeste-kore focus:!bg-celeste-kore/10 focus:!text-celeste-kore data-[highlighted]:!bg-celeste-kore/10 data-[highlighted]:!text-celeste-kore",
-    isCurrent && "text-celeste-kore",
+    "hover:!bg-primary/10 hover:!text-primary focus:!bg-primary/10 focus:!text-primary data-[highlighted]:!bg-primary/10 data-[highlighted]:!text-primary",
+    isCurrent && "text-primary",
   );
 }
 
@@ -79,9 +91,7 @@ export function slugifyProyectoNombre(nombre: string): string {
 }
 
 export function getProyectoPathSegment(proyecto: Pick<Proyecto, "id" | "nombre">): string {
-  const slug = slugifyProyectoNombre(proyecto.nombre);
-  const codeSuffix = proyecto.id.replace(/-/g, "").slice(0, 6).toLowerCase();
-  return `${slug}-${codeSuffix}`;
+  return slugifyProyectoNombre(proyecto.nombre);
 }
 
 export function getProyectoVerPath(proyecto: Pick<Proyecto, "id" | "nombre">): string {
@@ -96,10 +106,16 @@ export function getProyectoQrPath(proyecto: Pick<Proyecto, "id" | "nombre">): st
   return `${getProyectoVerPath(proyecto)}/qr`;
 }
 
+export function getProyectoMantenimientoPath(
+  proyecto: Pick<Proyecto, "id" | "nombre">,
+): string {
+  return `/kore/proyectos/mantenimiento/${getProyectoPathSegment(proyecto)}`;
+}
+
 export function formatProyectoSegmentLabel(segment: string): string {
   const parts = segment.split("-");
   const last = parts[parts.length - 1];
-  if (parts.length > 1 && last.length === 6 && /^[a-f0-9]+$/.test(last)) {
+  if (parts.length > 1 && last.length === 6 && /\d/.test(last) && /^[a-f0-9]+$/.test(last)) {
     parts.pop();
   }
   return parts.map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
@@ -108,6 +124,7 @@ export function formatProyectoSegmentLabel(segment: string): string {
 export function matchProyectoFromPathSegment(
   proyectos: Proyecto[],
   segment: string,
+  preferredId?: string | null,
 ): Proyecto | undefined {
   const byId = proyectos.find((p) => p.id === segment);
   if (byId) return byId;
@@ -116,11 +133,24 @@ export function matchProyectoFromPathSegment(
   const byCode = proyectos.find((p) => getProyectoCode(p.id) === normalizedSegment);
   if (byCode) return byCode;
 
-  const byPathSegment = proyectos.find((p) => getProyectoPathSegment(p) === segment);
-  if (byPathSegment) return byPathSegment;
+  const slugMatches = proyectos.filter((p) => getProyectoPathSegment(p) === segment);
+  if (slugMatches.length === 1) return slugMatches[0];
+  if (slugMatches.length > 1) {
+    return (
+      (preferredId ? slugMatches.find((p) => p.id === preferredId) : undefined) ??
+      slugMatches[0]
+    );
+  }
+
+  // Compatibilidad con URLs anteriores que incluían sufijo del UUID (nombre-c609c9)
+  const byLegacySegment = proyectos.find((p) => {
+    const codeSuffix = p.id.replace(/-/g, "").slice(0, 6).toLowerCase();
+    return `${getProyectoPathSegment(p)}-${codeSuffix}` === segment;
+  });
+  if (byLegacySegment) return byLegacySegment;
 
   const codeSuffix = segment.split("-").pop()?.toLowerCase();
-  if (codeSuffix && codeSuffix.length === 6) {
+  if (codeSuffix && codeSuffix.length === 6 && /^[a-f0-9]+$/.test(codeSuffix)) {
     return proyectos.find(
       (p) => p.id.replace(/-/g, "").slice(0, 6).toLowerCase() === codeSuffix,
     );

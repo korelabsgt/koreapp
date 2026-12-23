@@ -2,6 +2,8 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
+import { requireTenantContext } from "@/lib/bms/tenant";
+import { notifyOrgUsers } from "@/lib/bms/notifications";
 import { clienteSchema, ClienteFormValues } from "./zod";
 
 interface DBProyecto {
@@ -15,11 +17,15 @@ interface DBProyecto {
 interface DBCliente {
   id: string;
   nombre: string;
+  legal_name?: string | null;
   nit?: string | null;
+  address?: string | null;
+  contact_name?: string | null;
   telefono?: string | null;
   correo?: string | null;
   departamento?: string | null;
   municipio?: string | null;
+  notes?: string | null;
   created_at: string;
   proyectos?: DBProyecto[];
 }
@@ -35,11 +41,15 @@ interface ClienteProyecto {
 interface Cliente {
   id: string;
   nombre: string;
+  legal_name: string;
   nit: string;
+  address: string;
+  contact_name: string;
   telefono: string;
   correo: string;
   departamento: string;
   municipio: string;
+  notes: string;
   created_at: string;
   proyectosCount: number;
   totalPagado: number;
@@ -51,10 +61,8 @@ interface Cliente {
 // ─────────────────────────────────────────────────────────────────────────────
 export async function getClientes(): Promise<Cliente[]> {
   try {
+    const ctx = await requireTenantContext();
     const supabase = await createClient();
-    
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return [];
 
     const { data, error } = await supabase
       .from("pro_clientes")
@@ -62,6 +70,7 @@ export async function getClientes(): Promise<Cliente[]> {
         *,
         proyectos(id, nombre, estado, valor, fecha_entrega)
       `)
+      .eq("organization_id", ctx.organizationId)
       .order("nombre", { ascending: true });
 
     if (error) {
@@ -78,11 +87,15 @@ export async function getClientes(): Promise<Cliente[]> {
       return {
         id: c.id,
         nombre: c.nombre,
+        legal_name: c.legal_name || "",
         nit: c.nit || "",
+        address: c.address || "",
+        contact_name: c.contact_name || "",
         telefono: c.telefono || "",
         correo: c.correo || "",
         departamento: c.departamento || "",
         municipio: c.municipio || "",
+        notes: c.notes || "",
         created_at: c.created_at,
         proyectosCount: proyectosList.length,
         totalPagado,
@@ -108,9 +121,8 @@ export async function getClientes(): Promise<Cliente[]> {
 // ─────────────────────────────────────────────────────────────────────────────
 export async function createCliente(data: ClienteFormValues) {
   try {
+    const ctx = await requireTenantContext();
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { error: "No autorizado." };
 
     // Validación Zod
     const parsed = clienteSchema.safeParse(data);
@@ -121,12 +133,17 @@ export async function createCliente(data: ClienteFormValues) {
     const { data: newCliente, error } = await supabase
       .from("pro_clientes")
       .insert([{
+        organization_id: ctx.organizationId,
         nombre: parsed.data.nombre.trim(),
+        legal_name: parsed.data.legal_name?.trim() || null,
         nit: parsed.data.nit?.trim() || null,
+        address: parsed.data.address?.trim() || null,
+        contact_name: parsed.data.contact_name?.trim() || null,
         telefono: parsed.data.telefono?.trim() || null,
         correo: parsed.data.correo?.trim() || null,
         departamento: parsed.data.departamento?.trim() || null,
         municipio: parsed.data.municipio?.trim() || null,
+        notes: parsed.data.notes?.trim() || null,
       }])
       .select()
       .single();
@@ -135,6 +152,15 @@ export async function createCliente(data: ClienteFormValues) {
       console.error("Error creating cliente:", error);
       return { error: "Error de base de datos al crear el cliente." };
     }
+
+    await notifyOrgUsers({
+      organizationId: ctx.organizationId,
+      module: "clients",
+      title: "Nuevo cliente registrado",
+      message: `${parsed.data.nombre.trim()} agregado al directorio comercial.`,
+      actionUrl: "/kore/clientes",
+      excludeUserId: ctx.userId,
+    });
 
     revalidatePath("/kore/clientes");
     revalidatePath("/kore/proyectos");
@@ -150,9 +176,8 @@ export async function createCliente(data: ClienteFormValues) {
 // ─────────────────────────────────────────────────────────────────────────────
 export async function updateCliente(id: string, data: ClienteFormValues) {
   try {
+    const ctx = await requireTenantContext();
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { error: "No autorizado." };
 
     if (!id) return { error: "ID de cliente no proporcionado." };
 
@@ -166,13 +191,18 @@ export async function updateCliente(id: string, data: ClienteFormValues) {
       .from("pro_clientes")
       .update({
         nombre: parsed.data.nombre.trim(),
+        legal_name: parsed.data.legal_name?.trim() || null,
         nit: parsed.data.nit?.trim() || null,
+        address: parsed.data.address?.trim() || null,
+        contact_name: parsed.data.contact_name?.trim() || null,
         telefono: parsed.data.telefono?.trim() || null,
         correo: parsed.data.correo?.trim() || null,
         departamento: parsed.data.departamento?.trim() || null,
         municipio: parsed.data.municipio?.trim() || null,
+        notes: parsed.data.notes?.trim() || null,
       })
       .eq("id", id)
+      .eq("organization_id", ctx.organizationId)
       .select()
       .single();
 
@@ -195,9 +225,8 @@ export async function updateCliente(id: string, data: ClienteFormValues) {
 // ─────────────────────────────────────────────────────────────────────────────
 export async function deleteCliente(id: string) {
   try {
+    const ctx = await requireTenantContext();
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { error: "No autorizado." };
 
     if (!id) return { error: "ID de cliente no proporcionado." };
 
@@ -206,6 +235,7 @@ export async function deleteCliente(id: string) {
       .from("proyectos")
       .select("id")
       .eq("cliente_id", id)
+      .eq("organization_id", ctx.organizationId)
       .limit(1);
 
     if (errorProyectos) {
@@ -220,7 +250,8 @@ export async function deleteCliente(id: string) {
     const { error } = await supabase
       .from("pro_clientes")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .eq("organization_id", ctx.organizationId);
 
     if (error) {
       console.error("Error deleting cliente:", error);

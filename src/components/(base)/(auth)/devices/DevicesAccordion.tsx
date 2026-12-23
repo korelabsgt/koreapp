@@ -85,7 +85,7 @@ export function DevicesAccordion({ groups }: { groups: UserGroup[] }) {
         return (
           <Card
             key={group.user_id}
-            className="rounded-2xl border border-border bg-white shadow-sm overflow-hidden"
+            className="rounded-2xl border border-border bg-white shadow-sm overflow-hidden dark:border-zinc-700 dark:bg-zinc-900"
           >
             {/* Header row */}
             <button

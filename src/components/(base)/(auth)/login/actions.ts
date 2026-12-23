@@ -89,12 +89,17 @@ const user = data.user;
 }
 
 export async function getPublicAppSettings() {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("app_settings")
-    .select("require_device_authorization, enable_passkeys")
-    .limit(1)
-    .maybeSingle();
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("app_settings")
+      .select("require_device_authorization, enable_passkeys")
+      .limit(1)
+      .maybeSingle();
 
-  return data || { require_device_authorization: false, enable_passkeys: false };
+    return data || { require_device_authorization: false, enable_passkeys: false };
+  } catch (err) {
+    console.error("Error obteniendo app_settings:", err);
+    return { require_device_authorization: false, enable_passkeys: false };
+  }
 }

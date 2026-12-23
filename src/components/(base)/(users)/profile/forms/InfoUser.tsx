@@ -443,7 +443,7 @@ export function InfoUser({ userId, canEdit }: InfoUserProps) {
                 type="button"
                 onClick={handleSave}
                 disabled={!hasChanges || mutation.isPending}
-                className="w-full h-9 mt-2 bg-primary text-primary-foreground rounded-lg text-xs font-bold uppercase tracking-wider hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+                className="mt-2 flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary bg-transparent text-xs font-bold uppercase tracking-wider text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
               >
                 {mutation.isPending ? (
                   <Loader2 size={14} className="animate-spin" />

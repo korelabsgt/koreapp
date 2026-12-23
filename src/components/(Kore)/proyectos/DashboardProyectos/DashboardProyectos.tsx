@@ -12,10 +12,7 @@ import {
   FileDown,
   Search,
   ScanSearch,
-  ChevronLeft,
-  ArrowLeft,
   ChevronRight,
-  ArrowRight,
   ChevronsRight,
   PieChart as LucidePieChart,
   FolderKanban,
@@ -32,18 +29,8 @@ import {
   Clock,
   History,
   CaseSensitive,
-  EllipsisVertical,
-  Ellipsis,
-  Loader,
-  LoaderCircle,
-  CircleCheck,
-  CheckCheck,
-  Pause,
-  CirclePause,
-  Pencil,
-  PenLine,
 } from "lucide";
-import { RefreshCw } from "lucide-react";
+import { ArrowLeft, RefreshCw } from "lucide-react";
 import { MorphIcon } from "morphicons/react";
 import { cn } from "@/lib/utils";
 import {
@@ -59,31 +46,47 @@ import {
   Sector,
   Rectangle,
 } from "recharts";
-import { useProyectos, useUpdateProyecto } from "@/components/(Kore)/proyectos/lib/hooks";
-import { getProyectoEditarPath, getProyectoVerPath, ESTADO_PROYECTO_CHART_COLOR, getEstadoProyectoBadgeClass, getEstadoProyectoMenuItemClass } from "@/components/(Kore)/proyectos/lib/helpers";
+import { useProyectos } from "@/components/(Kore)/proyectos/lib/hooks";
+import { getProyectoVerPath, ESTADO_PROYECTO_CHART_COLOR, getEstadoProyectoBadgeClass } from "@/components/(Kore)/proyectos/lib/helpers";
 import {
   ESTADOS_PROYECTO,
+  type EstadoProyecto,
   normalizeEstadoProyecto,
   Proyecto,
-  ProyectoFormValues,
-  type EstadoProyecto,
 } from "@/components/(Kore)/proyectos/lib/zod";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import QRProyecto from "../QRProyecto/QRProyecto";
 import { RangeDateSegmentInput } from "./RangeDateSegmentInput";
 import { useUserContext } from "@/components/(base)/providers/UserProvider";
-import { RippleButton } from "@/components/ui/ripple-button";
+import { ModuleInboxButton } from "@/components/(Kore)/notifications/ModuleInboxButton";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  koreTableAccentBarClass,
+  koreTableBodyRowClass,
+  koreTableCardShellClass,
+  koreTableCellDividerClass,
+  koreTableHeadRowClass,
+  koreTableOutlineButtonClass,
+  koreTableSearchInputClass,
+  koreTableToolbarGridClass,
+  koreTableToolbarSectionClass,
+  KoreTablePaginationFooter,
+} from "@/components/ui/kore-table";
+import {
+  sigetTablaAccionesMenuBotonClass,
+  sigetTablaCeldaAccionesClass,
+  sigetTablaCeldaBotonCentrarClass,
+  sigetTablaCeldaBotonHeaderClass,
+} from "@/components/ui/siget-tabla-acciones-ui";
+import {
+  SigetMobileRecordFooter,
+  SigetMobileRecordHeader,
+  SigetMobileRecordList,
+  SigetMobileRecordMeta,
+  SigetMobileRecordMetaRow,
+  SigetMobileRecordRow,
+  sigetMobileRecordMetaIconClass,
+} from "@/components/ui/siget-mobile-record";
 
 
 // TypeScript declaration for the Lordicon web component
@@ -101,16 +104,6 @@ declare global {
   }
 }
 /* eslint-enable @typescript-eslint/no-namespace */
-
-const monthsFull = [
-  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
-];
-
-const monthsAbbr = [
-  "Ene", "Feb", "Mar", "Abr", "May", "Jun",
-  "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"
-];
 
 type EstadoPieSectorProps = {
   index?: number;
@@ -256,30 +249,11 @@ function EstadoPieSector({
   return <Sector {...props} outerRadius={outerRadius} cornerRadius={cornerRadius} />;
 }
 
-const PROYECTOS_RIPPLE_BTN_CLASS =
-  "gap-2 leading-none text-foreground transition-colors duration-200 hover:border-celeste-kore hover:bg-celeste-kore/10 hover:text-celeste-kore";
+const PROYECTOS_TABLE_SHELL_CLASS = koreTableCardShellClass;
 
-const PROYECTOS_RIPPLE_COLOR = "#B7494E";
+const PROYECTOS_TABLE_HEAD_CLASS = koreTableHeadRowClass;
 
-const PROYECTOS_TABLE_SHELL_CLASS =
-  "min-w-0 overflow-hidden rounded-2xl border border-zinc-200/40 bg-gradient-to-br from-white/30 to-white/10 shadow-none backdrop-blur-xl dark:border-zinc-700/40 dark:from-zinc-900/35 dark:to-zinc-900/15 dark:shadow-2xl dark:shadow-black/20";
-
-const PROYECTOS_TABLE_HEAD_CLASS =
-  "border-b border-zinc-200/40 bg-zinc-200/25 dark:border-zinc-700/40 dark:bg-zinc-800/20";
-
-const PROYECTOS_TABLE_ROW_EVEN_CLASS = "bg-zinc-100/20 dark:bg-zinc-800/10";
-const PROYECTOS_TABLE_ROW_ODD_CLASS = "bg-transparent";
-const PROYECTOS_TABLE_ROW_HOVER_CLASS =
-  "group-hover:bg-zinc-100/35 dark:group-hover:bg-zinc-800/25";
-
-const PROYECTOS_TABLE_SEARCH_CLASS =
-  "h-[34px] w-full rounded-lg border border-zinc-200/50 bg-zinc-100/30 pl-9 pr-3 text-[11px] text-foreground transition-all placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-celeste-kore/40 dark:border-zinc-700/50 dark:bg-zinc-800/30";
-
-const PROYECTOS_TABLE_FOOTER_CLASS =
-  "flex items-center justify-center gap-2 border-t border-zinc-200/40 bg-zinc-100/20 px-5 py-2 dark:border-zinc-700/40 dark:bg-zinc-800/15";
-
-const PROYECTOS_MOBILE_CARD_CLASS =
-  "flex flex-col gap-2 rounded-xl border border-zinc-200/50 bg-zinc-100/25 px-2.5 py-2.5 dark:border-zinc-700/50 dark:bg-zinc-800/20";
+const PROYECTOS_TABLE_SEARCH_CLASS = koreTableSearchInputClass;
 
 const PROYECTO_SORT_OPTIONS = [
   { value: "newest", label: "Más reciente", shortLabel: "Reciente", icon: ArrowDownWideNarrow, iconActive: Clock },
@@ -287,8 +261,6 @@ const PROYECTO_SORT_OPTIONS = [
   { value: "alphabetical", label: "A-Z", shortLabel: "A-Z", icon: ArrowDownAZ, iconActive: CaseSensitive },
   { value: "alphabetical-desc", label: "Z-A", shortLabel: "Z-A", icon: ArrowUpAZ, iconActive: CaseSensitive },
 ] as const;
-
-const PROYECTO_SORT_CONTROL_WIDTH_CLASS = "w-[3.25rem] sm:w-[3.5rem]";
 
 function ProyectosDashboardLoading() {
   return (
@@ -342,320 +314,6 @@ function ProyectoTableFecha({ dateStr }: { dateStr: string | null | undefined })
   );
 }
 
-const PROYECTO_ROW_MENU_CONTENT_CLASS =
-  "z-[200] w-44 max-w-[calc(100vw-1.5rem)] rounded-xl border border-zinc-200 bg-white p-1 opacity-100 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 [&_[data-slot=dropdown-menu-item]]:cursor-pointer [&_[data-slot=dropdown-menu-sub-trigger]]:cursor-pointer";
-
-const PROYECTO_ROW_MENU_ITEM_CLASS =
-  "!cursor-pointer gap-2 rounded-lg px-2 py-2 text-xs font-bold text-foreground hover:!bg-celeste-kore/10 hover:!text-celeste-kore focus:!bg-celeste-kore/10 focus:!text-celeste-kore data-[highlighted]:!bg-celeste-kore/10 data-[highlighted]:!text-celeste-kore data-[state=open]:!bg-celeste-kore/10 data-[state=open]:!text-celeste-kore [&_svg]:!text-current data-[disabled]:!cursor-not-allowed";
-
-const PROYECTO_ESTADO_MENU_ICONS: Record<
-  EstadoProyecto,
-  { icon: LucideIconData; iconActive: LucideIconData }
-> = {
-  "En progreso": { icon: Loader, iconActive: LoaderCircle },
-  Activo: { icon: CircleCheck, iconActive: CheckCheck },
-  "En pausa": { icon: Pause, iconActive: CirclePause },
-};
-
-function MenuMorphIcon({
-  icon,
-  iconActive,
-  className,
-  engaged,
-}: {
-  icon: LucideIconData;
-  iconActive: LucideIconData;
-  className?: string;
-  engaged?: boolean;
-}) {
-  const [hovered, setHovered] = useState(false);
-  const active = engaged !== undefined ? engaged : hovered;
-
-  return (
-    <span
-      className="inline-flex shrink-0 items-center justify-center"
-      {...(engaged === undefined
-        ? {
-            onMouseEnter: () => setHovered(true),
-            onMouseLeave: () => setHovered(false),
-          }
-        : {})}
-    >
-      <MorphIcon
-        icon={active ? iconActive : icon}
-        size={14}
-        strokeWidth={2}
-        spring="snappy"
-        className={className}
-      />
-    </span>
-  );
-}
-
-function ProyectosActionsMenu({
-  onExportPdf,
-  onMantenimiento,
-  onNuevo,
-  hasPendingMaintenance,
-  className,
-}: {
-  onExportPdf: () => void;
-  onMantenimiento: () => void;
-  onNuevo: () => void;
-  hasPendingMaintenance: boolean;
-  className?: string;
-}) {
-  const [menuHovered, setMenuHovered] = useState(false);
-  const [exportHovered, setExportHovered] = useState(false);
-  const [mantenimientoHovered, setMantenimientoHovered] = useState(false);
-  const [nuevoHovered, setNuevoHovered] = useState(false);
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          onMouseEnter={() => setMenuHovered(true)}
-          onMouseLeave={() => setMenuHovered(false)}
-          className={cn(
-            "relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-2 border-celeste-kore/60 text-celeste-kore transition-colors hover:bg-celeste-kore/10",
-            className,
-          )}
-          aria-label="Acciones de proyectos"
-        >
-          <DashboardMorphIcon
-            icon={EllipsisVertical}
-            iconActive={Ellipsis}
-            size={16}
-            strokeWidth={2}
-            className="text-celeste-kore"
-            engaged={menuHovered}
-          />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className={PROYECTO_ROW_MENU_CONTENT_CLASS}>
-        <DropdownMenuItem
-          onClick={onNuevo}
-          onMouseEnter={() => setNuevoHovered(true)}
-          onMouseLeave={() => setNuevoHovered(false)}
-          className={PROYECTO_ROW_MENU_ITEM_CLASS}
-        >
-          <MenuMorphIcon
-            icon={Plus}
-            iconActive={CirclePlus}
-            className="text-current"
-            engaged={nuevoHovered}
-          />
-          Nuevo
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={onMantenimiento}
-          onMouseEnter={() => setMantenimientoHovered(true)}
-          onMouseLeave={() => setMantenimientoHovered(false)}
-          className={cn(PROYECTO_ROW_MENU_ITEM_CLASS, "relative")}
-        >
-          <MenuMorphIcon
-            icon={Monitor}
-            iconActive={Banknote}
-            className="text-current"
-            engaged={mantenimientoHovered}
-          />
-          <span className="flex-1">Mantenimiento</span>
-          {hasPendingMaintenance ? (
-            <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-yellow-400" />
-          ) : null}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={onExportPdf}
-          onMouseEnter={() => setExportHovered(true)}
-          onMouseLeave={() => setExportHovered(false)}
-          className={PROYECTO_ROW_MENU_ITEM_CLASS}
-        >
-          <MenuMorphIcon
-            icon={Download}
-            iconActive={FileDown}
-            className="text-current"
-            engaged={exportHovered}
-          />
-          Exportar PDF
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function ProyectoEstadoMenuItems({
-  currentEstado,
-  isUpdating,
-  onEstadoChange,
-}: {
-  currentEstado: EstadoProyecto;
-  isUpdating: boolean;
-  onEstadoChange: (estado: EstadoProyecto) => void;
-}) {
-  return ESTADOS_PROYECTO.map((estado) => {
-    const estadoIcons = PROYECTO_ESTADO_MENU_ICONS[estado];
-    const isCurrent = currentEstado === estado;
-
-    return (
-      <EstadoMenuItem
-        key={estado}
-        estado={estado}
-        icon={estadoIcons.icon}
-        iconActive={estadoIcons.iconActive}
-        disabled={isUpdating || isCurrent}
-        isCurrent={isCurrent}
-        onSelect={() => onEstadoChange(estado)}
-      />
-    );
-  });
-}
-
-function EditarProyectoMenuItem({ proyecto }: { proyecto: Proyecto }) {
-  const router = useRouter();
-  const [hovered, setHovered] = useState(false);
-
-  return (
-    <DropdownMenuItem
-      onClick={() => router.push(getProyectoEditarPath(proyecto))}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className={PROYECTO_ROW_MENU_ITEM_CLASS}
-    >
-      <MenuMorphIcon
-        icon={Pencil}
-        iconActive={PenLine}
-        className="text-current"
-        engaged={hovered}
-      />
-      Editar
-    </DropdownMenuItem>
-  );
-}
-
-function ProyectoTableRowMenu({
-  proyecto,
-  isUpdating,
-  onEstadoChange,
-  inlineEstadoMenu = false,
-}: {
-  proyecto: Proyecto;
-  isUpdating: boolean;
-  onEstadoChange: (estado: EstadoProyecto) => void;
-  inlineEstadoMenu?: boolean;
-}) {
-  const [menuHovered, setMenuHovered] = useState(false);
-  const [estadoSubHovered, setEstadoSubHovered] = useState(false);
-  const currentEstado = normalizeEstadoProyecto(proyecto.estado);
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          onClick={(event) => event.stopPropagation()}
-          onMouseEnter={() => setMenuHovered(true)}
-          onMouseLeave={() => setMenuHovered(false)}
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-2 border-celeste-kore/60 text-celeste-kore transition-colors hover:bg-celeste-kore/10"
-          aria-label={`Opciones de ${proyecto.nombre}`}
-        >
-          <DashboardMorphIcon
-            icon={EllipsisVertical}
-            iconActive={Ellipsis}
-            size={16}
-            strokeWidth={2}
-            className="text-celeste-kore"
-            engaged={menuHovered}
-          />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        side="bottom"
-        className={PROYECTO_ROW_MENU_CONTENT_CLASS}
-        onClick={(event) => event.stopPropagation()}
-      >
-        {inlineEstadoMenu ? (
-          <>
-            <DropdownMenuLabel className="px-2 py-1 text-[10px] font-bold text-muted-foreground">
-              Cambiar estado
-            </DropdownMenuLabel>
-            <ProyectoEstadoMenuItems
-              currentEstado={currentEstado}
-              isUpdating={isUpdating}
-              onEstadoChange={onEstadoChange}
-            />
-          </>
-        ) : (
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger
-              className={PROYECTO_ROW_MENU_ITEM_CLASS}
-              onMouseEnter={() => setEstadoSubHovered(true)}
-              onMouseLeave={() => setEstadoSubHovered(false)}
-            >
-              <MenuMorphIcon
-                icon={FolderKanban}
-                iconActive={LucidePieChart}
-                className="text-current"
-                engaged={estadoSubHovered}
-              />
-              Cambiar estado
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent
-              side="bottom"
-              align="start"
-              className={PROYECTO_ROW_MENU_CONTENT_CLASS}
-            >
-              <ProyectoEstadoMenuItems
-                currentEstado={currentEstado}
-                isUpdating={isUpdating}
-                onEstadoChange={onEstadoChange}
-              />
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-        )}
-        <EditarProyectoMenuItem proyecto={proyecto} />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function EstadoMenuItem({
-  estado,
-  icon,
-  iconActive,
-  disabled,
-  isCurrent,
-  onSelect,
-}: {
-  estado: EstadoProyecto;
-  icon: LucideIconData;
-  iconActive: LucideIconData;
-  disabled: boolean;
-  isCurrent: boolean;
-  onSelect: () => void;
-}) {
-  const [hovered, setHovered] = useState(false);
-
-  return (
-    <DropdownMenuItem
-      disabled={disabled}
-      onClick={onSelect}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className={getEstadoProyectoMenuItemClass(estado, { isCurrent })}
-    >
-      <MenuMorphIcon
-        icon={icon}
-        iconActive={iconActive}
-        className="text-current"
-        engaged={hovered}
-      />
-      {estado}
-    </DropdownMenuItem>
-  );
-}
-
 function DashboardMorphIcon({
   icon,
   iconActive,
@@ -702,24 +360,18 @@ export default function DashboardProyectos() {
   const { effectiveRole } = useUserContext();
   const isAdmin = ["super", "admin"].includes(effectiveRole);
 
-  const updateProyectoMutation = useUpdateProyecto();
-
   useEffect(() => {
     if (!["super", "admin", "proyectos"].includes(effectiveRole)) {
       router.replace("/kore");
     }
   }, [effectiveRole, router]);
 
-  const [chartTab, setChartTab] = useState<"MES" | "AÑO" | "RANGO">("MES");
+  const [chartTab, setChartTab] = useState<"MES" | "RANGO">("MES");
   const [dateRange, setDateRange] = useState({
     start: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0],
     end: new Date().toISOString().split('T')[0]
   });
-  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
-  const [showMonthPicker, setShowMonthPicker] = useState(false);
-  const [tempYear, setTempYear] = useState<number>(new Date().getFullYear());
-
   const [showYearPicker, setShowYearPicker] = useState(false);
 
   const commitRangeStart = useCallback(
@@ -746,6 +398,7 @@ export default function DashboardProyectos() {
 
   const { data: proyectos = [], isLoading: loading, refetch } = useProyectos();
   const [searchTerm, setSearchTerm] = useState("");
+  const [estadoFilter, setEstadoFilter] = useState<"ALL" | EstadoProyecto>("ALL");
   const [sortBy, setSortBy] = useState<ProyectoSort>("newest");
   const [qrProyecto, setQrProyecto] = useState<Proyecto | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -773,7 +426,7 @@ export default function DashboardProyectos() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, itemsPerPage, sortBy]);
+  }, [searchTerm, estadoFilter, itemsPerPage, sortBy]);
 
   useEffect(() => {
     if (qrProyecto && proyectos.length > 0) {
@@ -958,16 +611,17 @@ export default function DashboardProyectos() {
   }, [proyectos]);
 
   const pieLegendItems = useMemo(() => {
-    const counts = {
-      "En progreso": { count: 0, mant: 0 },
-      Activo: { count: 0, mant: 0 },
+    const counts: Record<EstadoProyecto, { count: number; mant: number }> = {
+      "En curso": { count: 0, mant: 0 },
+      "En revisión": { count: 0, mant: 0 },
       "En pausa": { count: 0, mant: 0 },
+      Finalizado: { count: 0, mant: 0 },
     };
 
     proyectos.forEach((p) => {
       const estado = normalizeEstadoProyecto(p.estado);
       counts[estado].count += 1;
-      counts[estado].mant += Number(p.mantenimiento) || 0;
+      counts[estado].mant += Number(p.monto_mensual_fijo ?? p.mantenimiento) || 0;
     });
 
     return ESTADOS_PROYECTO.map((name) => ({
@@ -1004,8 +658,6 @@ export default function DashboardProyectos() {
   );
 
   const barData = useMemo(() => {
-    const now = new Date();
-
     if (chartTab === "RANGO") {
       const start = new Date(dateRange.start + "T00:00:00");
       const end = new Date(dateRange.end + "T23:59:59");
@@ -1054,51 +706,27 @@ export default function DashboardProyectos() {
       return data;
     }
 
-    if (chartTab === "MES") {
-      const daysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
-      const dataByDay = Array.from({ length: daysInMonth }, (_, i) => ({
-        name: (i + 1).toString(),
-        precio: 0,
-        comision: 0,
-        iva: 0
-      }));
+    const months = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    const dataByMonth = Array.from({ length: 12 }, (_, i) => ({
+      name: months[i],
+      precio: 0,
+      comision: 0,
+      iva: 0,
+    }));
 
-      proyectos.forEach(p => {
-        const date = new Date(p.created_at);
-        if (date.getFullYear() === selectedYear && date.getMonth() === selectedMonth) {
-          const d = date.getDate() - 1;
-          const precio = Number(p.precio) || 0;
-          dataByDay[d].precio += precio;
-          if (p.aplica_vendedor) dataByDay[d].comision += precio * (Number(p.porcentaje_vendedor) || 0) / 100;
-          if (p.aplica_iva) dataByDay[d].iva += precio * (Number(p.porcentaje_iva) || 0) / 100;
-        }
-      });
-
-      const isCurrentMonth = selectedYear === now.getFullYear() && selectedMonth === now.getMonth();
-      return dataByDay.filter(d => d.precio > 0 || !isCurrentMonth || Number(d.name) <= now.getDate());
-    } else {
-      const months = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-      const dataByMonth = Array.from({ length: 12 }, (_, i) => ({ name: months[i], precio: 0, comision: 0, iva: 0 }));
-
-      proyectos.forEach(p => {
-        const date = new Date(p.created_at);
-        if (date.getFullYear() === selectedYear) {
-          const m = date.getMonth();
-          const precio = Number(p.precio) || 0;
-          dataByMonth[m].precio += precio;
-          if (p.aplica_vendedor) dataByMonth[m].comision += precio * (Number(p.porcentaje_vendedor) || 0) / 100;
-          if (p.aplica_iva) dataByMonth[m].iva += precio * (Number(p.porcentaje_iva) || 0) / 100;
-        }
-      });
-
-      const isCurrentYear = selectedYear === now.getFullYear();
-      if (isCurrentYear) {
-        return dataByMonth.slice(0, Math.min(12, now.getMonth() + 2)).filter(d => d.precio > 0 || d.name === months[now.getMonth()]);
-      } else {
-        return dataByMonth;
+    proyectos.forEach((p) => {
+      const date = new Date(p.created_at);
+      if (date.getFullYear() === selectedYear) {
+        const m = date.getMonth();
+        const precio = Number(p.precio) || 0;
+        dataByMonth[m].precio += precio;
+        if (p.aplica_vendedor) dataByMonth[m].comision += precio * (Number(p.porcentaje_vendedor) || 0) / 100;
+        if (p.aplica_iva) dataByMonth[m].iva += precio * (Number(p.porcentaje_iva) || 0) / 100;
       }
-    }
-  }, [proyectos, chartTab, dateRange, selectedMonth, selectedYear]);
+    });
+
+    return dataByMonth;
+  }, [proyectos, chartTab, dateRange, selectedYear]);
 
   const chartBarData = useMemo<IngresoBarPoint[]>(
     () =>
@@ -1111,13 +739,23 @@ export default function DashboardProyectos() {
 
   const filteredProyectos = useMemo(() => {
     let result = [...proyectos];
+    if (estadoFilter !== "ALL") {
+      result = result.filter(
+        (p) => normalizeEstadoProyecto(p.estado) === estadoFilter,
+      );
+    }
     if (searchTerm) {
       const lower = searchTerm.toLowerCase();
-      result = result.filter(p =>
-        p.nombre?.toLowerCase().includes(lower) ||
-        p.cliente_nombre?.toLowerCase().includes(lower) ||
-        p.vendedor_nombre?.toLowerCase().includes(lower)
-      );
+      result = result.filter((p) => {
+        const clean = p.id.replace(/-/g, "").slice(0, 6).toLowerCase();
+        const code = `${clean.slice(0, 3)}-${clean.slice(3, 6)}`;
+        return (
+          p.nombre?.toLowerCase().includes(lower) ||
+          p.cliente_nombre?.toLowerCase().includes(lower) ||
+          p.vendedor_nombre?.toLowerCase().includes(lower) ||
+          code.includes(lower)
+        );
+      });
     }
 
     return [...result].sort((a, b) => {
@@ -1131,7 +769,7 @@ export default function DashboardProyectos() {
       const dateB = new Date(b.created_at || 0).getTime();
       return sortBy === "newest" ? dateB - dateA : dateA - dateB;
     });
-  }, [proyectos, searchTerm, sortBy]);
+  }, [proyectos, estadoFilter, searchTerm, sortBy]);
 
   const resolvedItemsPerPage = useMemo(
     () => (itemsPerPage === "all" ? Math.max(filteredProyectos.length, 1) : itemsPerPage),
@@ -1147,11 +785,6 @@ export default function DashboardProyectos() {
     return filteredProyectos.slice(startIndex, startIndex + resolvedItemsPerPage);
   }, [filteredProyectos, currentPage, resolvedItemsPerPage]);
 
-  const emptyRowsCount = useMemo(() => {
-    if (itemsPerPage === "all") return 0;
-    return resolvedItemsPerPage - paginatedProyectos.length;
-  }, [paginatedProyectos, resolvedItemsPerPage, itemsPerPage]);
-
   // Proyectos con fecha de entrega para la vista de usuarios normales
   const proyectosConFecha = useMemo(() => {
     return proyectos
@@ -1166,7 +799,9 @@ export default function DashboardProyectos() {
   };
 
   const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr + "T00:00:00");
+    const part = dateStr.split("T")[0];
+    const date = new Date(part + "T00:00:00");
+    if (Number.isNaN(date.getTime())) return "—";
     return date.toLocaleDateString("es-GT", { day: "2-digit", month: "short", year: "numeric" });
   };
 
@@ -1196,19 +831,8 @@ export default function DashboardProyectos() {
     setSortBy(nextSort.value);
   };
 
-  const handleEstadoChange = (proyecto: Proyecto, estado: EstadoProyecto) => {
-    updateProyectoMutation.mutate({
-      id: proyecto.id,
-      data: { estado } as ProyectoFormValues,
-    });
-  };
-
   return (
-    <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-4 px-0 pb-8 pt-4 text-foreground sm:gap-6 md:px-6 md:pt-6">
-      {/* Decorative Background Glows */}
-      <div className="absolute top-[-10%] left-[-5%] w-[40%] h-[40%] bg-celeste-kore/10 rounded-full blur-[120px] pointer-events-none -z-10 animate-pulse" />
-      <div className="absolute bottom-[10%] right-[-5%] w-[30%] h-[30%] bg-azul-kore/5 rounded-full blur-[100px] pointer-events-none -z-10" />
-
+    <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-3 px-0 pb-8 pt-2 text-foreground sm:gap-6 md:px-6 md:pt-6">
       {loading ? (
         <ProyectosDashboardLoading />
       ) : (
@@ -1216,75 +840,30 @@ export default function DashboardProyectos() {
       {/* ========== ADMIN VIEW: Summary Cards + Charts + Full Table ========== */}
       {isAdmin && (
         <>
+          <header className="flex flex-wrap items-end justify-between gap-2 px-2 md:px-1">
+            <div className="space-y-1">
+              <button
+                type="button"
+                onClick={() => router.push("/kore")}
+                className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
+              >
+                <ArrowLeft className="size-3.5" />
+                Volver
+              </button>
+              <h1 className="text-xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
+                Gestión de <span className="text-primary">Proyectos</span>
+              </h1>
+            </div>
+            <ModuleInboxButton module="projects" />
+          </header>
+
           {/* TABLE SECTION - Admin only (Rendered FIRST) */}
           <div className={PROYECTOS_TABLE_SHELL_CLASS}>
-            <div className="px-5 py-3.5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 items-center justify-between gap-2 lg:justify-start">
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                    <h3 className="text-base font-black uppercase leading-none tracking-wider text-celeste-kore sm:text-xl">
-                      Lista de Proyectos
-                    </h3>
-                    <p className="text-[11px] font-bold leading-none whitespace-nowrap text-white">
-                      Total: {filteredProyectos.length}
-                    </p>
-                  </div>
-                  <ProyectosActionsMenu
-                    className="lg:hidden"
-                    onExportPdf={exportarPDF}
-                    onMantenimiento={() => router.push("/kore/proyectos/mantenimiento")}
-                    onNuevo={() => router.push("/kore/proyectos/nuevo")}
-                    hasPendingMaintenance={hasPendingMaintenance}
-                  />
-                </div>
-                <div className="hidden min-w-0 flex-row gap-2 lg:flex">
-                  <RippleButton
-                    type="button"
-                    rippleColor={PROYECTOS_RIPPLE_COLOR}
-                    onClick={exportarPDF}
-                    onMouseEnter={() => setExportHovered(true)}
-                    onMouseLeave={() => setExportHovered(false)}
-                    className={PROYECTOS_RIPPLE_BTN_CLASS}
-                  >
-                    Exportar PDF
-                    <DashboardMorphIcon
-                      icon={Download}
-                      iconActive={FileDown}
-                      size={14}
-                      className="text-current"
-                      engaged={exportHovered}
-                    />
-                  </RippleButton>
-                  <div className="relative">
-                    <RippleButton
-                      type="button"
-                      rippleColor={PROYECTOS_RIPPLE_COLOR}
-                      onClick={() => router.push("/kore/proyectos/mantenimiento")}
-                      onMouseEnter={() => setMantenimientoHovered(true)}
-                      onMouseLeave={() => setMantenimientoHovered(false)}
-                      className={PROYECTOS_RIPPLE_BTN_CLASS}
-                    >
-                      Mantenimiento
-                      <DashboardMorphIcon
-                        icon={Monitor}
-                        iconActive={Banknote}
-                        size={14}
-                        className="text-current"
-                        engaged={mantenimientoHovered}
-                      />
-                    </RippleButton>
-                    {hasPendingMaintenance ? (
-                      <span className="absolute -top-1 -right-1 h-2.5 w-2.5 animate-pulse rounded-full border-2 border-background bg-yellow-400" />
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="px-5 py-4">
-              <div className="flex flex-row items-center gap-2">
+            <div className={koreTableAccentBarClass} aria-hidden />
+            <div className={koreTableToolbarSectionClass}>
+              <div className={koreTableToolbarGridClass}>
                 <div
-                  className="relative min-w-0 flex-1"
+                  className="relative min-w-0 w-full"
                   onMouseEnter={() => setSearchHovered(true)}
                   onMouseLeave={() => setSearchHovered(false)}
                 >
@@ -1293,35 +872,18 @@ export default function DashboardProyectos() {
                     iconActive={ScanSearch}
                     size={16}
                     className="text-muted-foreground"
-                    wrapperClassName="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+                    wrapperClassName="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"
                     engaged={searchHovered}
                   />
                   <input
-                    type="text"
-                    placeholder="Buscar por proyecto o cliente..."
+                    type="search"
+                    placeholder="Buscar por proyecto, cliente o código..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className={PROYECTOS_TABLE_SEARCH_CLASS}
                   />
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <RippleButton
-                    type="button"
-                    rippleColor={PROYECTOS_RIPPLE_COLOR}
-                    onClick={() => router.push("/kore/proyectos/nuevo")}
-                    onMouseEnter={() => setNuevoHovered(true)}
-                    onMouseLeave={() => setNuevoHovered(false)}
-                    className={cn(PROYECTOS_RIPPLE_BTN_CLASS, "hidden lg:flex")}
-                  >
-                    Nuevo
-                    <DashboardMorphIcon
-                      icon={Plus}
-                      iconActive={CirclePlus}
-                      size={14}
-                      className="text-current"
-                      engaged={nuevoHovered}
-                    />
-                  </RippleButton>
+                <div className="flex flex-wrap items-center justify-end gap-2 max-lg:grid max-lg:w-full max-lg:grid-cols-2">
                   <button
                     type="button"
                     onClick={cycleSort}
@@ -1329,68 +891,142 @@ export default function DashboardProyectos() {
                     onMouseLeave={() => setSortHovered(false)}
                     title={sortHovered ? nextSort.label : activeSort.label}
                     aria-label={sortHovered ? `Siguiente: ${nextSort.label}` : activeSort.label}
-                    className={cn(
-                      "flex shrink-0 cursor-pointer flex-col items-center justify-center gap-0 bg-transparent py-0.5",
-                      PROYECTO_SORT_CONTROL_WIDTH_CLASS,
-                    )}
+                    className={koreTableOutlineButtonClass}
                   >
                     <MorphIcon
                       icon={sortHovered ? nextSort.icon : activeSort.icon}
-                      size={28}
+                      size={16}
                       strokeWidth={2.25}
                       spring="snappy"
-                      className="text-celeste-kore sm:h-8 sm:w-8"
+                      className="text-current"
                     />
-                    <span className="block w-full text-center text-[7px] font-bold uppercase leading-none tracking-tight text-celeste-kore/80 sm:text-[8px]">
-                      {sortHovered ? nextSort.shortLabel : activeSort.shortLabel}
-                    </span>
+                    {sortHovered ? nextSort.shortLabel : activeSort.shortLabel}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => router.push("/kore/proyectos/mantenimiento")}
+                    onMouseEnter={() => setMantenimientoHovered(true)}
+                    onMouseLeave={() => setMantenimientoHovered(false)}
+                    className={cn(koreTableOutlineButtonClass, "relative")}
+                  >
+                    <DashboardMorphIcon
+                      icon={Monitor}
+                      iconActive={Banknote}
+                      size={16}
+                      className="text-current"
+                      engaged={mantenimientoHovered}
+                    />
+                    Mantenimiento
+                    {hasPendingMaintenance ? (
+                      <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-yellow-400" />
+                    ) : null}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={exportarPDF}
+                    onMouseEnter={() => setExportHovered(true)}
+                    onMouseLeave={() => setExportHovered(false)}
+                    className={koreTableOutlineButtonClass}
+                  >
+                    <DashboardMorphIcon
+                      icon={Download}
+                      iconActive={FileDown}
+                      size={16}
+                      className="text-current"
+                      engaged={exportHovered}
+                    />
+                    Exportar PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => router.push("/kore/proyectos/nuevo")}
+                    onMouseEnter={() => setNuevoHovered(true)}
+                    onMouseLeave={() => setNuevoHovered(false)}
+                    className={koreTableOutlineButtonClass}
+                  >
+                    <DashboardMorphIcon
+                      icon={Plus}
+                      iconActive={CirclePlus}
+                      size={16}
+                      className="text-current"
+                      engaged={nuevoHovered}
+                    />
+                    Añadir
                   </button>
                 </div>
+              </div>
+
+              {/* Filtros rápidos por estado */}
+              <div className="mt-3 flex w-full flex-wrap items-center gap-x-1 gap-y-0 border-b border-border dark:border-zinc-800">
+                <button
+                  type="button"
+                  onClick={() => setEstadoFilter("ALL")}
+                  className={cn(
+                    "relative -mb-px inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-0 border-b-2 bg-transparent px-3 py-2 text-xs font-black uppercase tracking-wider transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:px-4 sm:py-2.5",
+                    estadoFilter === "ALL"
+                      ? "border-b-primary text-primary"
+                      : "border-b-transparent text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Todos
+                  <span className="tabular-nums opacity-75">{proyectos.length}</span>
+                </button>
+                {pieLegendItems.map((item) => {
+                  const active = estadoFilter === item.name;
+                  return (
+                    <button
+                      key={item.name}
+                      type="button"
+                      onClick={() =>
+                        setEstadoFilter((prev) =>
+                          prev === item.name ? "ALL" : item.name,
+                        )
+                      }
+                      className={cn(
+                        "relative -mb-px inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-0 border-b-2 bg-transparent px-3 py-2 text-xs font-black uppercase tracking-wider transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:px-4 sm:py-2.5",
+                        active
+                          ? "border-b-primary text-primary"
+                          : "border-b-transparent text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      <span
+                        className="size-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      {item.name}
+                      <span className="tabular-nums opacity-75">{item.value}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {filteredProyectos.length === 0 ? (
-              <div className="text-center py-10 text-muted-foreground border-t border-zinc-200 dark:border-zinc-700/80">
-                <p className="text-sm">No se encontraron proyectos.</p>
+              <div className="border-t border-border py-14 text-center text-sm font-semibold text-muted-foreground dark:border-zinc-700/80">
+                No se encontraron proyectos.
               </div>
             ) : (
               <>
-                <div className="hidden overflow-x-auto border-t border-zinc-200 dark:border-zinc-700/80 lg:block">
-                    <table className="w-full table-fixed border-collapse text-left text-xs">
-                      <colgroup>
-                        <col className="w-[3%]" />
-                        <col className="w-[8%]" />
-                        <col className="w-[15%]" />
-                        <col className="w-[17%]" />
-                        <col className="w-[10%]" />
-                        <col className="w-[10%]" />
-                        <col className="w-[10%]" />
-                        <col className="w-[10%]" />
-                        <col className="w-[7%]" />
-                      </colgroup>
+                <div className="hidden w-full min-w-0 overflow-x-auto lg:block">
+                    <table className="w-full border-collapse text-sm">
                       <thead className={PROYECTOS_TABLE_HEAD_CLASS}>
-                        <tr className="text-[9px] text-celeste-kore uppercase tracking-widest">
-                          <th className="whitespace-nowrap px-2 py-3 font-black" aria-label="Opciones" />
-                          <th className="whitespace-nowrap px-3 py-3 font-black">Código</th>
-                          <th className="whitespace-nowrap px-3 py-3 font-black">Proyecto</th>
-                          <th className="whitespace-nowrap px-3 py-3 font-black">Cliente</th>
-                          <th className="whitespace-nowrap px-3 py-3 font-black">Creación</th>
-                          <th className="whitespace-nowrap px-3 py-3 font-black">Entrega</th>
-                          <th className="whitespace-nowrap px-3 py-3 text-center font-black">Estado</th>
-                          <th className="whitespace-nowrap px-3 py-3 text-right font-black">Precio</th>
-                          <th className="whitespace-nowrap px-3 py-3 text-right font-black" aria-label="Acción" />
+                        <tr>
+                          <th className={cn("w-0 whitespace-nowrap px-3 py-3.5 text-center", koreTableCellDividerClass)}>No.</th>
+                          <th className={cn("w-0 whitespace-nowrap px-3 py-3.5 text-center", koreTableCellDividerClass)}>Código</th>
+                          <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>Proyecto</th>
+                          <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>Cliente</th>
+                          <th className={cn("w-0 whitespace-nowrap px-3 py-3.5 text-center", koreTableCellDividerClass)}>Creación</th>
+                          <th className={cn("w-0 whitespace-nowrap px-3 py-3.5 text-center", koreTableCellDividerClass)}>Entrega</th>
+                          <th className={cn("w-0 whitespace-nowrap px-3 py-3.5 text-center", koreTableCellDividerClass)}>Estado</th>
+                          <th className={cn("w-0 whitespace-nowrap px-3 py-3.5 text-center", koreTableCellDividerClass)}>Precio</th>
+                          <th className={cn(sigetTablaCeldaBotonHeaderClass, "px-3 text-center")}>Acc.</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {paginatedProyectos.map((p, rowIdx) => {
+                        {paginatedProyectos.map((p, idx) => {
                           const precio = Number(p.precio) || 0;
                           const rowEngaged = hoveredRowId === p.id;
-                          const rowBg =
-                            rowIdx % 2 === 1
-                              ? PROYECTOS_TABLE_ROW_EVEN_CLASS
-                              : PROYECTOS_TABLE_ROW_ODD_CLASS;
-                          const rowHoverBg = PROYECTOS_TABLE_ROW_HOVER_CLASS;
-                          const cellBg = `${rowBg} ${rowHoverBg}`;
+                          const rowNum = (currentPage - 1) * resolvedItemsPerPage + idx + 1;
 
                           return (
                             <tr
@@ -1401,92 +1037,60 @@ export default function DashboardProyectos() {
                                 sessionStorage.setItem("selectedProyectoId", p.id);
                                 router.push(getProyectoVerPath(p));
                               }}
-                              className={`group border-b border-zinc-200/80 dark:border-zinc-700/50 last:border-0 cursor-pointer transition-colors ${cellBg}`}
+                              className={cn(koreTableBodyRowClass, "group cursor-pointer")}
                             >
-                              <td
-                                className={`px-1 py-3 ${cellBg}`}
-                                onClick={(event) => event.stopPropagation()}
-                              >
-                                <ProyectoTableRowMenu
-                                  proyecto={p}
-                                  isUpdating={updateProyectoMutation.isPending}
-                                  onEstadoChange={(estado) => handleEstadoChange(p, estado)}
-                                />
+                              <td className={cn("w-0 whitespace-nowrap px-3 py-3.5 text-center font-medium tabular-nums text-muted-foreground", koreTableCellDividerClass)}>
+                                {rowNum}
                               </td>
-                              <td className={`whitespace-nowrap px-3 py-3 font-mono text-[10px] ${cellBg}`}>
-                                <span className={cn("font-black", ROW_ACCENT_CLASS)}>{getCode(p.id)}</span>
+                              <td className={cn("w-0 whitespace-nowrap px-3 py-3.5 text-center font-mono text-xs", koreTableCellDividerClass)}>
+                                <span className="font-bold text-primary">{getCode(p.id)}</span>
                               </td>
-                              <td className={`min-w-0 px-3 py-3 ${cellBg}`}>
+                              <td className={cn("min-w-0 px-4 py-3.5", koreTableCellDividerClass)}>
                                 <p className={cn("truncate font-semibold", ROW_HOVER_TEXT_CLASS)}>{p.nombre}</p>
                               </td>
-                              <td className={`min-w-0 px-3 py-3 ${cellBg}`}>
-                                <p className={cn("truncate font-semibold", ROW_ACCENT_CLASS)}>
+                              <td className={cn("min-w-0 px-4 py-3.5", koreTableCellDividerClass)}>
+                                <p className="truncate font-medium text-muted-foreground">
                                   {p.cliente_nombre || "Sin cliente"}
                                 </p>
                               </td>
-                              <td className={`whitespace-nowrap px-3 py-3 ${cellBg}`}>
+                              <td className={cn("w-0 whitespace-nowrap px-3 py-3.5 text-center", koreTableCellDividerClass)}>
                                 <ProyectoTableFecha dateStr={p.created_at} />
                               </td>
-                              <td className={`whitespace-nowrap px-3 py-3 ${cellBg}`}>
+                              <td className={cn("w-0 whitespace-nowrap px-3 py-3.5 text-center", koreTableCellDividerClass)}>
                                 <ProyectoTableFecha dateStr={p.fecha_entrega} />
                               </td>
-                              <td className={`px-3 py-3 text-center ${cellBg}`}>
+                              <td className={cn("w-0 whitespace-nowrap px-3 py-3.5 text-center", koreTableCellDividerClass)}>
                                 <ProyectoEstadoBadge
                                   estado={p.estado}
-                                  className={cn(
-                                    ESTADO_TABLE_BADGE_CLASS,
-                                    "group-hover:border-celeste-kore/25 group-hover:bg-celeste-kore/10 group-hover:text-celeste-kore",
-                                  )}
+                                  className={ESTADO_TABLE_BADGE_CLASS}
                                 />
                               </td>
-                              <td className={`whitespace-nowrap px-3 py-3 text-right ${cellBg}`}>
-                                <p className={cn("font-black", ROW_HOVER_TEXT_CLASS)}>
+                              <td className={cn("w-0 whitespace-nowrap px-3 py-3.5 text-right", koreTableCellDividerClass)}>
+                                <p className={cn("font-bold tabular-nums", ROW_HOVER_TEXT_CLASS)}>
                                   <span className={ROW_ACCENT_CLASS}>Q </span>
                                   {precio.toLocaleString("en-US", { minimumFractionDigits: 2 })}
                                 </p>
                               </td>
-                              <td className={`whitespace-nowrap px-3 py-3 text-right ${cellBg}`}>
-                                <span
-                                  className={cn(
-                                    "inline-flex h-8 min-w-8 items-center justify-center rounded-lg border-2 border-celeste-kore/60 px-1.5 text-celeste-kore transition-colors",
-                                    rowEngaged ? "bg-celeste-kore/10" : "",
-                                  )}
-                                  aria-label="Ver detalle"
-                                >
-                                  <DashboardMorphIcon
-                                    icon={ChevronRight}
-                                    iconActive={ChevronsRight}
-                                    size={15}
-                                    strokeWidth={2.5}
-                                    className="text-celeste-kore"
-                                    engaged={rowEngaged}
-                                  />
-                                </span>
+                              <td className={cn(sigetTablaCeldaAccionesClass, "px-3")}>
+                                <div className={sigetTablaCeldaBotonCentrarClass}>
+                                  <span
+                                    className={cn(
+                                      sigetTablaAccionesMenuBotonClass,
+                                      rowEngaged ? "bg-primary/10" : "",
+                                    )}
+                                    aria-label="Ver detalle"
+                                  >
+                                    <DashboardMorphIcon
+                                      icon={ChevronRight}
+                                      iconActive={ChevronsRight}
+                                      size={16}
+                                      strokeWidth={2.5}
+                                      className="text-primary"
+                                      engaged={rowEngaged}
+                                    />
+                                  </span>
+                                </div>
                               </td>
-                            </tr>
-                          );
-                        })}
-                        {emptyRowsCount > 0 && Array.from({ length: emptyRowsCount }).map((_, idx) => {
-                          const emptyRowBg =
-                            (paginatedProyectos.length + idx) % 2 === 1
-                              ? PROYECTOS_TABLE_ROW_EVEN_CLASS
-                              : PROYECTOS_TABLE_ROW_ODD_CLASS;
-
-                          return (
-                            <tr key={`empty-${idx}`} className="opacity-0 pointer-events-none select-none">
-                              <td className={`px-1 py-3 ${emptyRowBg}`}>
-                                <span>&nbsp;</span>
-                              </td>
-                              <td className={`whitespace-nowrap px-3 py-3 ${emptyRowBg}`}>
-                                <span>&nbsp;</span>
-                              </td>
-                              <td className={`px-3 py-3 ${emptyRowBg}`}><span>&nbsp;</span></td>
-                              <td className={`px-3 py-3 ${emptyRowBg}`}><span>&nbsp;</span></td>
-                              <td className={`px-3 py-3 ${emptyRowBg}`}><span>&nbsp;</span></td>
-                              <td className={`px-3 py-3 ${emptyRowBg}`}><span>&nbsp;</span></td>
-                              <td className={`px-3 py-3 ${emptyRowBg}`}><span>&nbsp;</span></td>
-                              <td className={`px-3 py-3 ${emptyRowBg}`}><span>&nbsp;</span></td>
-                              <td className={`px-3 py-3 ${emptyRowBg}`}><span>&nbsp;</span></td>
                             </tr>
                           );
                         })}
@@ -1494,110 +1098,113 @@ export default function DashboardProyectos() {
                     </table>
                   </div>
 
-                <div className="grid grid-cols-1 gap-3 border-t border-zinc-200 px-3 py-4 dark:border-zinc-700/80 lg:hidden">
-                    {paginatedProyectos.map((p) => {
+                <div className="flex w-full flex-col lg:hidden">
+                  <SigetMobileRecordList>
+                    {paginatedProyectos.map((p, idx) => {
                       const precio = Number(p.precio) || 0;
                       const cardDetailEngaged = hoveredRowId === p.id;
+                      const rowNum = (currentPage - 1) * resolvedItemsPerPage + idx + 1;
 
                       return (
-                      <div
-                        key={p.id}
-                        className={PROYECTOS_MOBILE_CARD_CLASS}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <h4 className="font-bold text-sm text-foreground line-clamp-2">{p.nombre}</h4>
-                          <span className={cn("shrink-0 font-mono text-[10px] font-black", ROW_ACCENT_CLASS)}>
-                            {getCode(p.id)}
-                          </span>
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          Cliente:{" "}
-                          <span className={cn("font-semibold", ROW_ACCENT_CLASS)}>
-                            {p.cliente_nombre || "Sin cliente"}
-                          </span>
-                        </p>
-                        <p className={cn("text-right text-xs font-black", ROW_HOVER_TEXT_CLASS)}>
-                          <span className={ROW_ACCENT_CLASS}>Q </span>
-                          {precio.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-                        </p>
-                        <div
-                          className="flex items-center gap-2 border-t border-zinc-200/80 pt-2 dark:border-zinc-700/50"
-                          onClick={(event) => event.stopPropagation()}
-                        >
-                          <ProyectoTableRowMenu
-                            proyecto={p}
-                            isUpdating={updateProyectoMutation.isPending}
-                            onEstadoChange={(estado) => handleEstadoChange(p, estado)}
-                            inlineEstadoMenu
+                        <SigetMobileRecordRow key={p.id}>
+                          <SigetMobileRecordHeader
+                            title={
+                              <p className="line-clamp-2 text-base font-bold text-foreground">
+                                {p.nombre}
+                              </p>
+                            }
+                            badge={
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <code className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary">
+                                  {getCode(p.id)}
+                                </code>
+                                <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+                                  #{rowNum}
+                                </span>
+                              </div>
+                            }
                           />
-                          <div className="flex min-w-0 flex-1 justify-center">
-                            <ProyectoEstadoBadge estado={p.estado} />
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              sessionStorage.setItem("selectedProyectoId", p.id);
-                              router.push(getProyectoVerPath(p));
-                            }}
-                            onMouseEnter={() => setHoveredRowId(p.id)}
-                            onMouseLeave={() => setHoveredRowId(null)}
-                            className={cn(
-                              "inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg border-2 border-celeste-kore/60 px-1.5 text-celeste-kore transition-colors",
-                              cardDetailEngaged ? "bg-celeste-kore/10" : "",
-                            )}
-                            aria-label="Ver detalle"
-                          >
-                            <DashboardMorphIcon
-                              icon={ChevronRight}
-                              iconActive={ChevronsRight}
-                              size={15}
-                              strokeWidth={2.5}
-                              className="text-celeste-kore"
-                              engaged={cardDetailEngaged}
-                            />
-                          </button>
-                        </div>
-                      </div>
-                    );
+                          <SigetMobileRecordMeta>
+                            <SigetMobileRecordMetaRow
+                              icon={
+                                <DashboardMorphIcon
+                                  icon={FolderKanban}
+                                  iconActive={LucidePieChart}
+                                  size={16}
+                                  className={sigetMobileRecordMetaIconClass}
+                                />
+                              }
+                            >
+                              <span className="font-semibold text-primary">
+                                {p.cliente_nombre || "Sin cliente"}
+                              </span>
+                            </SigetMobileRecordMetaRow>
+                            <SigetMobileRecordMetaRow
+                              icon={
+                                <DashboardMorphIcon
+                                  icon={Banknote}
+                                  iconActive={CircleDollarSign}
+                                  size={16}
+                                  className={sigetMobileRecordMetaIconClass}
+                                />
+                              }
+                            >
+                              <span className="font-black tabular-nums text-foreground">
+                                <span className="text-primary">Q </span>
+                                {precio.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                              </span>
+                            </SigetMobileRecordMetaRow>
+                          </SigetMobileRecordMeta>
+                          <SigetMobileRecordFooter
+                            left={
+                              <div className="flex flex-wrap items-center gap-2">
+                                <ProyectoEstadoBadge estado={p.estado} />
+                                {p.fecha_entrega ? (
+                                  <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+                                    {formatDate(p.fecha_entrega)}
+                                  </span>
+                                ) : null}
+                              </div>
+                            }
+                            right={
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  sessionStorage.setItem("selectedProyectoId", p.id);
+                                  router.push(getProyectoVerPath(p));
+                                }}
+                                onMouseEnter={() => setHoveredRowId(p.id)}
+                                onMouseLeave={() => setHoveredRowId(null)}
+                                className={cn(
+                                  sigetTablaAccionesMenuBotonClass,
+                                  cardDetailEngaged ? "bg-primary/10" : "",
+                                )}
+                                aria-label="Ver detalle"
+                              >
+                                <DashboardMorphIcon
+                                  icon={ChevronRight}
+                                  iconActive={ChevronsRight}
+                                  size={16}
+                                  strokeWidth={2.5}
+                                  className="text-primary"
+                                  engaged={cardDetailEngaged}
+                                />
+                              </button>
+                            }
+                          />
+                        </SigetMobileRecordRow>
+                      );
                     })}
-                  </div>
-
-                <div className={PROYECTOS_TABLE_FOOTER_CLASS}>
-                    <button
-                      type="button"
-                      disabled={currentPage === 1}
-                      onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                      className="cursor-pointer p-1 text-muted-foreground transition-colors hover:text-celeste-kore disabled:pointer-events-none disabled:opacity-30"
-                    >
-                      <DashboardMorphIcon icon={ChevronLeft} iconActive={ArrowLeft} size={18} className="text-current" />
-                    </button>
-                    <span className="min-w-10 select-none text-center text-sm font-medium text-foreground">
-                      {currentPage}/{totalPages}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={currentPage === totalPages}
-                      onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
-                      className="cursor-pointer p-1 text-muted-foreground transition-colors hover:text-celeste-kore disabled:pointer-events-none disabled:opacity-30"
-                    >
-                      <DashboardMorphIcon icon={ChevronRight} iconActive={ArrowRight} size={18} className="text-current" />
-                    </button>
-                    <select
-                      value={itemsPerPage === "all" ? "all" : String(itemsPerPage)}
-                      onChange={(event) => {
-                        const val = event.target.value;
-                        if (val === "all") setItemsPerPage("all");
-                        else setItemsPerPage(Number(val) as 15 | 30 | 45);
-                      }}
-                      aria-label="Proyectos por página"
-                      className="h-8 min-w-14 cursor-pointer rounded-lg border border-zinc-300 bg-white px-2 text-center text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-celeste-kore/40 dark:border-zinc-600 dark:bg-zinc-800"
-                    >
-                      <option value="15">15</option>
-                      <option value="30">30</option>
-                      <option value="45">45</option>
-                      <option value="all">Todos</option>
-                    </select>
+                  </SigetMobileRecordList>
                 </div>
+
+                <KoreTablePaginationFooter
+                  pageSize={itemsPerPage}
+                  onPageSizeChange={(next) => setItemsPerPage(next)}
+                  page={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setCurrentPage}
+                />
               </>
             )}
           </div>
@@ -1606,7 +1213,7 @@ export default function DashboardProyectos() {
           <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] lg:items-stretch">
             {/* Donut Chart */}
             <div
-              className="flex h-full min-w-0 flex-col rounded-2xl border border-celeste-kore/55 dark:border-border bg-gradient-to-br from-card/80 to-card/40 backdrop-blur-xl p-4 sm:p-6 shadow-none dark:shadow-2xl dark:shadow-black/20"
+              className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 sm:p-6"
               onMouseEnter={() => setEstadoChartHovered(true)}
               onMouseLeave={() => setEstadoChartHovered(false)}
             >
@@ -1731,7 +1338,7 @@ export default function DashboardProyectos() {
                       onMouseEnter={() => setHoveredEstadoSegment(item)}
                       onMouseLeave={() => setHoveredEstadoSegment(null)}
                       className={cn(
-                        "flex min-w-0 w-full items-center justify-between gap-3 rounded-xl bg-muted/20 px-3.5 py-2.5 text-left transition-all duration-300 cursor-pointer sm:px-4",
+                        "flex min-w-0 w-full items-center justify-between gap-3 rounded-xl bg-zinc-100/80 px-3.5 py-2.5 text-left transition-all duration-300 cursor-pointer dark:bg-zinc-800/60 sm:px-4",
                         activeEstadoSegment?.name === item.name &&
                           "font-black shadow-sm",
                       )}
@@ -1788,314 +1395,166 @@ export default function DashboardProyectos() {
 
             {/* Bar Chart */}
             <div
-              className="flex min-h-0 flex-col rounded-2xl border border-celeste-kore/55 dark:border-border bg-gradient-to-br from-card/80 to-card/40 backdrop-blur-xl p-4 sm:p-6 shadow-none dark:shadow-2xl dark:shadow-black/20 lg:h-full"
+              className="flex min-h-0 flex-col rounded-2xl border border-border bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 sm:p-6 lg:h-full"
               onMouseEnter={() => setIngresoHeaderHovered(true)}
               onMouseLeave={() => setIngresoHeaderHovered(false)}
             >
 
-              <div className="mb-4 flex shrink-0 min-w-0 flex-col gap-3 overflow-visible lg:gap-2">
-                <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-                    <DashboardMorphIcon
-                      icon={CircleDollarSign}
-                      iconActive={BarChart3}
-                      size={22}
-                      strokeWidth={2}
-                      className="shrink-0 text-celeste-kore"
-                      engaged={ingresoHeaderHovered}
-                    />
-                    <h3 className="whitespace-nowrap text-xs font-black uppercase tracking-widest text-foreground sm:text-sm">
-                      Ingreso
-                    </h3>
-                  </div>
+              <div className="mb-4 flex shrink-0 min-w-0 flex-col gap-3 overflow-visible sm:flex-row sm:items-center sm:justify-between lg:gap-2">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                  <DashboardMorphIcon
+                    icon={CircleDollarSign}
+                    iconActive={BarChart3}
+                    size={22}
+                    strokeWidth={2}
+                    className="shrink-0 text-celeste-kore"
+                    engaged={ingresoHeaderHovered}
+                  />
+                  <h3 className="whitespace-nowrap text-xs font-black uppercase tracking-widest text-foreground sm:text-sm">
+                    Ingreso
+                  </h3>
+                </div>
 
-                  <div className="relative flex w-full shrink-0 items-center justify-center rounded-full border border-border/30 bg-muted/30 p-1 sm:w-auto sm:justify-start">
-                    {(["MES", "AÑO", "RANGO"] as const).map((tab) => {
-                      const isActive = chartTab === tab;
+                <div className="flex w-full min-w-0 flex-col gap-2 rounded-2xl border border-zinc-200 bg-white p-2 dark:border-zinc-700 dark:bg-zinc-900 sm:w-auto sm:flex-row sm:items-center sm:gap-1 sm:rounded-full sm:p-1">
+                  <div className="flex w-full items-center gap-1 sm:inline-flex sm:w-auto">
+                    {(
+                      [
+                        { id: "MES", label: "Mes" },
+                        { id: "RANGO", label: "Rango" },
+                      ] as const
+                    ).map((tab) => {
+                      const isActive = chartTab === tab.id;
                       return (
                         <button
-                          key={tab}
+                          key={tab.id}
                           type="button"
-                          onClick={() => setChartTab(tab)}
-                          className="relative cursor-pointer rounded-full px-2.5 py-1 text-[8px] font-bold leading-none tracking-tight sm:px-3 sm:py-1.5 sm:text-[10px] sm:tracking-normal"
+                          onClick={() => setChartTab(tab.id)}
+                          className={cn(
+                            "relative flex-1 cursor-pointer rounded-full px-3.5 py-1 text-center text-xs font-semibold transition-colors sm:flex-none",
+                            isActive
+                              ? "text-primary"
+                              : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100",
+                          )}
                         >
                           {isActive ? (
                             <motion.span
                               layoutId="ingreso-chart-tab-pill"
-                              className="absolute inset-0 rounded-full bg-celeste-kore shadow-md"
+                              className="absolute inset-0 rounded-full bg-primary/15"
                               transition={ESTADO_PIE_MOTION}
                             />
                           ) : null}
-                          <span
-                            className={cn(
-                              "relative z-10 transition-colors duration-300",
-                              isActive
-                                ? "text-white"
-                                : "text-muted-foreground hover:text-foreground",
-                            )}
-                          >
-                            {tab}
-                          </span>
+                          <span className="relative z-10">{tab.label}</span>
                         </button>
                       );
                     })}
                   </div>
-                </div>
 
-                <div className="flex w-full min-w-0 items-center justify-center overflow-visible lg:justify-end">
-                  <AnimatePresence mode="wait" initial={false}>
-                    {chartTab === "MES" && (
-                      <motion.div
-                        key="chart-filter-mes"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={ESTADO_PIE_MOTION}
-                        className="relative z-20 mx-auto min-w-0 w-full max-w-[220px] shrink overflow-visible sm:mx-0 sm:max-w-none sm:w-auto"
-                      >
-                      <div className="flex h-8 min-w-0 items-center overflow-hidden rounded-xl border border-border/40 bg-muted/20 transition-all sm:h-9">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (selectedMonth === 0) {
-                              setSelectedMonth(11);
-                              setSelectedYear((y) => y - 1);
-                            } else {
-                              setSelectedMonth((m) => m - 1);
-                            }
-                          }}
-                          className="flex h-full shrink-0 cursor-pointer items-center justify-center border-r border-border/40 px-1 text-muted-foreground transition-colors hover:bg-muted/30 hover:text-foreground sm:px-2"
-                          title="Mes anterior"
+                  <div className="flex w-full min-w-0 items-center justify-center border-t border-zinc-100 pt-2 dark:border-zinc-800 sm:w-auto sm:border-0 sm:border-l sm:border-zinc-200 sm:pt-0 sm:pl-2 sm:pr-0.5 dark:sm:border-zinc-800">
+                    <AnimatePresence mode="wait" initial={false}>
+                      {chartTab === "MES" && (
+                        <motion.div
+                          key="chart-filter-mes"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={ESTADO_PIE_MOTION}
+                          className="relative z-20 w-full shrink-0 overflow-visible sm:w-auto"
                         >
-                          <DashboardMorphIcon icon={ChevronLeft} iconActive={ArrowLeft} size={11} className="text-current sm:h-3.5 sm:w-3.5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setTempYear(selectedYear);
-                            setShowMonthPicker((open) => !open);
-                          }}
-                          className="filter-button flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 overflow-hidden px-1 font-black uppercase tracking-widest text-foreground transition-colors hover:bg-muted/30 sm:px-2"
-                        >
-                          <AnimatePresence mode="wait" initial={false}>
-                            <motion.span
-                              key={`${selectedMonth}-${selectedYear}`}
-                              initial={{ opacity: 0, y: 8 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -8 }}
-                              transition={{ duration: 0.18, ease: "easeOut" }}
-                              className="truncate text-[10px] sm:text-[11px]"
-                            >
-                              {`${monthsAbbr[selectedMonth].toUpperCase()} ${selectedYear}`}
-                            </motion.span>
-                          </AnimatePresence>
-                          <DashboardMorphIcon
-                            icon={ChevronDown}
-                            iconActive={ChevronUp}
-                            size={10}
-                            className="text-muted-foreground"
-                            engaged={showMonthPicker}
-                          />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (selectedMonth === 11) {
-                              setSelectedMonth(0);
-                              setSelectedYear((y) => y + 1);
-                            } else {
-                              setSelectedMonth((m) => m + 1);
-                            }
-                          }}
-                          className="flex h-full shrink-0 cursor-pointer items-center justify-center border-l border-border/40 px-1 text-muted-foreground transition-colors hover:bg-muted/30 hover:text-foreground sm:px-2"
-                          title="Siguiente mes"
-                        >
-                          <DashboardMorphIcon icon={ChevronRight} iconActive={ArrowRight} size={11} className="text-current sm:h-3.5 sm:w-3.5" />
-                        </button>
-                      </div>
-
-                      <AnimatePresence>
-                        {showMonthPicker && (
-                          <>
-                            <motion.div
-                              className="fixed inset-0 z-[190] bg-transparent"
-                              onClick={() => setShowMonthPicker(false)}
-                              initial={{ opacity: 0 }}
-                              animate={{ opacity: 1 }}
-                              exit={{ opacity: 0 }}
-                              transition={{ duration: 0.15 }}
-                            />
-                            <motion.div
-                              className="absolute top-full left-1/2 z-[200] mt-2 flex w-[240px] -translate-x-1/2 flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xl lg:left-auto lg:right-0 lg:translate-x-0"
-                              onMouseDown={(e) => e.stopPropagation()}
-                              onClick={(e) => e.stopPropagation()}
-                              initial={{ opacity: 0, scale: 0.92, y: -8 }}
-                              animate={{ opacity: 1, scale: 1, y: 0 }}
-                              exit={{ opacity: 0, scale: 0.92, y: -8 }}
-                              transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-                              style={{ originX: 1, originY: 0 }}
-                            >
-                              <div className="flex items-center justify-between">
-                                <button
-                                  type="button"
-                                  onClick={() => setTempYear((prev) => prev - 1)}
-                                  className="cursor-pointer rounded-lg p-1 text-foreground transition-colors hover:bg-muted/50"
-                                >
-                                  <DashboardMorphIcon icon={ChevronLeft} iconActive={ArrowLeft} size={16} className="text-current" />
-                                </button>
-                                <AnimatePresence mode="wait" initial={false}>
-                                  <motion.span
-                                    key={tempYear}
-                                    className="text-sm font-black text-foreground"
-                                    initial={{ opacity: 0, x: 12 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    exit={{ opacity: 0, x: -12 }}
-                                    transition={{ duration: 0.15, ease: "easeOut" }}
-                                  >
-                                    {tempYear}
-                                  </motion.span>
-                                </AnimatePresence>
-                                <button
-                                  type="button"
-                                  onClick={() => setTempYear((prev) => prev + 1)}
-                                  className="cursor-pointer rounded-lg p-1 text-foreground transition-colors hover:bg-muted/50"
-                                >
-                                  <DashboardMorphIcon icon={ChevronRight} iconActive={ArrowRight} size={16} className="text-current" />
-                                </button>
-                              </div>
-
-                              <div className="grid grid-cols-3 gap-2">
-                                {monthsAbbr.map((m, idx) => {
-                                  const isSelected = selectedMonth === idx && selectedYear === tempYear;
-                                  return (
-                                    <motion.button
-                                      key={m}
-                                      type="button"
-                                      onClick={() => {
-                                        setSelectedMonth(idx);
-                                        setSelectedYear(tempYear);
-                                        setShowMonthPicker(false);
-                                      }}
-                                      whileHover={{ scale: 1.08 }}
-                                      whileTap={{ scale: 0.95 }}
-                                      className={`cursor-pointer rounded-lg py-2 text-xs font-bold transition-all ${isSelected
-                                          ? "bg-celeste-kore text-white shadow-md"
-                                          : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-                                        }`}
-                                    >
-                                      {m}
-                                    </motion.button>
-                                  );
-                                })}
-                              </div>
-                            </motion.div>
-                          </>
-                        )}
-                      </AnimatePresence>
-                    </motion.div>
-                    )}
-
-                    {chartTab === "AÑO" && (
-                      <motion.div
-                        key="chart-filter-anio"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={ESTADO_PIE_MOTION}
-                        className="relative z-20 mx-auto shrink-0 overflow-visible lg:mx-0"
-                      >
-                    <button
-                      type="button"
-                      onClick={() => setShowYearPicker(!showYearPicker)}
-                      className="filter-button h-8 sm:h-9 flex items-center justify-center gap-1.5 px-4 bg-muted/20 border border-border/40 rounded-xl font-black uppercase tracking-widest text-foreground hover:bg-muted/30 transition-colors cursor-pointer"
-                    >
-                      <span>{selectedYear}</span>
-                      <DashboardMorphIcon
-                        icon={ChevronDown}
-                        iconActive={ChevronUp}
-                        size={10}
-                        className="text-muted-foreground"
-                        engaged={showYearPicker}
-                      />
-                    </button>
-
-                    <AnimatePresence>
-                      {showYearPicker && (
-                        <>
-                          <motion.div
-                            className="fixed inset-0 z-40 bg-transparent"
-                            onClick={() => setShowYearPicker(false)}
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                          />
-                          <motion.div
-                            className="absolute top-full mt-2 z-50 w-[140px] bg-card border border-border rounded-2xl shadow-xl p-3 flex flex-col gap-1.5"
-                            initial={{ opacity: 0, scale: 0.92, y: -8, x: "-50%" }}
-                            animate={{ opacity: 1, scale: 1, y: 0, x: "-50%" }}
-                            exit={{ opacity: 0, scale: 0.92, y: -8, x: "-50%" }}
-                            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-                            style={{ left: "50%", originX: 0.5, originY: 0 }}
+                          <button
+                            type="button"
+                            onClick={() => setShowYearPicker(!showYearPicker)}
+                            className="relative flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-primary/40 bg-white px-4 text-xs font-bold tabular-nums text-primary transition-colors hover:border-primary/60 hover:bg-primary/5 dark:bg-zinc-900 sm:w-auto sm:min-w-[6.25rem] sm:justify-between sm:px-3.5"
                           >
-                            {[2024, 2025, 2026, 2027, 2028].map((y) => {
-                              const isSelected = selectedYear === y;
-                              return (
-                                <motion.button
-                                  key={y}
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedYear(y);
-                                    setShowYearPicker(false);
-                                  }}
-                                  whileHover={{ scale: 1.04, x: 2 }}
-                                  whileTap={{ scale: 0.96 }}
-                                  className={`w-full py-1.5 text-center text-xs font-black rounded-lg transition-all cursor-pointer ${isSelected
-                                      ? "bg-celeste-kore text-white shadow-md"
-                                      : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-                                    }`}
+                            <span className="flex-1 text-center sm:text-left">
+                              {selectedYear}
+                            </span>
+                            <DashboardMorphIcon
+                              icon={ChevronDown}
+                              iconActive={ChevronUp}
+                              size={12}
+                              className="shrink-0 text-primary max-sm:absolute max-sm:right-3"
+                              engaged={showYearPicker}
+                            />
+                          </button>
+
+                          <AnimatePresence>
+                            {showYearPicker && (
+                              <>
+                                <motion.div
+                                  className="fixed inset-0 z-[190] bg-transparent"
+                                  onClick={() => setShowYearPicker(false)}
+                                  initial={{ opacity: 0 }}
+                                  animate={{ opacity: 1 }}
+                                  exit={{ opacity: 0 }}
+                                />
+                                <motion.div
+                                  className="absolute top-full mt-2 z-[200] w-[140px] rounded-2xl border border-border bg-white p-2.5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 flex flex-col gap-1"
+                                  initial={{ opacity: 0, scale: 0.92, y: -8, x: "-50%" }}
+                                  animate={{ opacity: 1, scale: 1, y: 0, x: "-50%" }}
+                                  exit={{ opacity: 0, scale: 0.92, y: -8, x: "-50%" }}
+                                  transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+                                  style={{ left: "50%", originX: 0.5, originY: 0 }}
                                 >
-                                  {y}
-                                </motion.button>
-                              );
-                            })}
-                          </motion.div>
-                        </>
+                                  {[2024, 2025, 2026, 2027, 2028].map((y) => {
+                                    const isSelected = selectedYear === y;
+                                    return (
+                                      <motion.button
+                                        key={y}
+                                        type="button"
+                                        onClick={() => {
+                                          setSelectedYear(y);
+                                          setShowYearPicker(false);
+                                        }}
+                                        whileHover={{ scale: 1.04, x: 2 }}
+                                        whileTap={{ scale: 0.96 }}
+                                        className={`w-full cursor-pointer rounded-lg py-1.5 text-center text-xs font-black transition-all ${
+                                          isSelected
+                                            ? "bg-primary/15 text-primary"
+                                            : "text-muted-foreground hover:bg-zinc-100 hover:text-foreground dark:hover:bg-zinc-800"
+                                        }`}
+                                      >
+                                        {y}
+                                      </motion.button>
+                                    );
+                                  })}
+                                </motion.div>
+                              </>
+                            )}
+                          </AnimatePresence>
+                        </motion.div>
+                      )}
+
+                      {chartTab === "RANGO" && (
+                        <motion.div
+                          key="chart-filter-rango"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={ESTADO_PIE_MOTION}
+                          className="flex w-full shrink-0 flex-wrap items-center justify-center gap-1.5 sm:w-auto sm:justify-end"
+                        >
+                          <span className="text-[11px] font-bold text-muted-foreground">
+                            Del
+                          </span>
+                          <RangeDateSegmentInput
+                            value={dateRange.start}
+                            onCommit={commitRangeStart}
+                            aria-label="Fecha inicio"
+                            className="h-8 rounded-full border-primary/40 bg-white dark:bg-zinc-900"
+                          />
+                          <span className="text-[11px] font-bold text-muted-foreground">
+                            al
+                          </span>
+                          <RangeDateSegmentInput
+                            value={dateRange.end}
+                            onCommit={commitRangeEnd}
+                            aria-label="Fecha fin"
+                            className="h-8 rounded-full border-primary/40 bg-white dark:bg-zinc-900"
+                          />
+                        </motion.div>
                       )}
                     </AnimatePresence>
-                      </motion.div>
-                    )}
-
-                    {chartTab === "RANGO" && (
-                      <motion.div
-                        key="chart-filter-rango"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={ESTADO_PIE_MOTION}
-                        className="mx-auto flex shrink-0 flex-wrap items-center justify-center gap-2 lg:mx-0 lg:justify-end"
-                      >
-                        <RangeDateSegmentInput
-                          value={dateRange.start}
-                          onCommit={commitRangeStart}
-                          aria-label="Fecha inicio"
-                        />
-                        <span
-                          aria-hidden
-                          className="text-[10px] font-bold text-muted-foreground/70 sm:text-[11px]"
-                        >
-                          —
-                        </span>
-                        <RangeDateSegmentInput
-                          value={dateRange.end}
-                          onCommit={commitRangeEnd}
-                          aria-label="Fecha fin"
-                        />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                  </div>
                 </div>
               </div>
 
@@ -2180,7 +1639,24 @@ export default function DashboardProyectos() {
 
       {/* ========== NORMAL USER VIEW: Only payment dates ========== */}
       {!isAdmin && (
-        <div className="rounded-2xl border border-celeste-kore/30 dark:border-border bg-gradient-to-br from-card/80 to-card/40 backdrop-blur-xl p-6 shadow-none dark:shadow-2xl dark:shadow-black/20">
+        <>
+          <header className="space-y-1 px-2 md:px-1">
+            <button
+              type="button"
+              onClick={() => router.push("/kore")}
+              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
+            >
+              <ArrowLeft className="size-3.5" />
+              Volver
+            </button>
+            <h1 className="text-xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
+              Fechas de <span className="text-primary">Entrega</span>
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Próximas fechas de pago programadas
+            </p>
+          </header>
+        <div className="rounded-2xl border border-border bg-white p-6 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-8 h-8 rounded-xl bg-red-100 dark:bg-red-950/40 flex items-center justify-center border border-red-200 dark:border-red-900/30 shrink-0">
               <DashboardMorphIcon icon={CalendarDays} iconActive={Calendar} size={16} className="text-celeste-kore" />
@@ -2204,15 +1680,18 @@ export default function DashboardProyectos() {
                 const isUrgent = days > 0 && days <= 7;
 
                 return (
-                  <div key={p.id} className="flex items-center justify-between p-4 rounded-xl border border-celeste-kore/55 dark:border-white/10 bg-card/40 hover:bg-card/60 backdrop-blur-sm transition-all duration-300 shadow-none dark:shadow-sm">
+                  <div key={p.id} className="flex items-center justify-between rounded-xl border border-border bg-zinc-50 p-4 shadow-none transition-all duration-300 hover:bg-zinc-100/80 dark:border-zinc-800 dark:bg-zinc-800/40 dark:hover:bg-zinc-800/70">
                     <div className="flex items-center gap-4">
                       <code className="text-xs font-mono font-bold text-celeste-kore bg-celeste-kore/10 px-2 py-1 rounded border border-celeste-kore/20">{getCode(p.id)}</code>
                       <div>
                         <p className="font-bold text-sm text-foreground">{p.nombre}</p>
-                        <p className="text-[10px] text-muted-foreground">Cliente: {p.cliente_nombre || 'N/A'}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {p.cliente_nombre || "Sin cliente"}
+                        </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
+                      <ProyectoEstadoBadge estado={p.estado} className="hidden sm:inline-flex" />
                       <div className="text-right">
                         <p className="text-sm font-bold">{formatDate(p.fecha_entrega)}</p>
                         <p className={`text-[10px] font-bold ${isPast ? 'text-celeste-kore' :
@@ -2237,6 +1716,7 @@ export default function DashboardProyectos() {
             </div>
           )}
         </div>
+        </>
       )}
 
 

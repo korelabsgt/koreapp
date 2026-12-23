@@ -6,7 +6,6 @@ import Link from "next/link";
 import { ArrowLeft, ChevronLeft } from "lucide";
 import { ChevronRight } from "lucide-react";
 import { MorphIcon } from "morphicons/react";
-import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
 
 const SEGMENT_LABELS: Record<string, string> = {
   kore: "Kore",
@@ -18,12 +17,20 @@ const SEGMENT_LABELS: Record<string, string> = {
   ver: "Ver",
   qr: "QR",
   clientes: "Clientes",
+  pipeline: "Pipeline",
+  cotizaciones: "Cotizaciones",
+  gastos: "Gastos",
+  inbox: "Bandeja de Entrada",
+  settings: "Configuración",
+  users: "Usuarios",
+  notifications: "Notificaciones",
+  organizations: "Organizaciones",
   mantenimiento: "Mantenimiento",
   admin: "Administración",
   configuraciones: "Configuraciones",
   dispositivos: "Dispositivos de Acceso",
   usuarios: "Gestión de Usuarios",
-  finanzas: "Finanzas",
+  finanzas: "Cobros y Finanzas",
 };
 
 function useBreadcrumbBackHref(pathname: string): string {
@@ -48,6 +55,9 @@ function useBreadcrumbBackHref(pathname: string): string {
     return id ? `/kore/proyectos/ver/${id}` : "/kore/proyectos";
   }
   if (rawSegments.includes("ver")) {
+    if (rawSegments.includes("clientes")) {
+      return "/kore/clientes";
+    }
     return "/kore/proyectos";
   }
   if (isClientes) {
@@ -60,7 +70,7 @@ function useBreadcrumbBackHref(pathname: string): string {
 }
 
 function getSegmentLabel(segment: string, index: number, rawSegments: string[]): string | null {
-  if (segment === "kore") return null;
+  if (segment === "kore" && index === 0) return "Kore";
   if (segment === "ver") {
     const next = rawSegments[index + 1];
     if (next && next !== "editar" && next !== "qr" && !SEGMENT_LABELS[next]) {
@@ -68,19 +78,26 @@ function getSegmentLabel(segment: string, index: number, rawSegments: string[]):
     }
   }
   if (SEGMENT_LABELS[segment]) return SEGMENT_LABELS[segment];
-  if (rawSegments[index - 1] === "ver" && segment !== "editar" && segment !== "qr") {
+  if (
+    (rawSegments[index - 1] === "ver" || rawSegments[index - 1] === "mantenimiento") &&
+    segment !== "editar" &&
+    segment !== "qr"
+  ) {
     return formatProyectoSegmentLabel(segment);
   }
   return null;
 }
 
-function useVisibleSegments(pathname: string) {
+function getVisibleSegments(pathname: string) {
   const cleanPathname = pathname.replace(/\/$/, "");
   const isClientes = cleanPathname === "/kore/clientes";
   const rawSegments = pathname.split("/").filter((item) => item !== "");
 
   const segments = isClientes
-    ? [{ segment: "clientes", label: "Clientes", href: "/kore/clientes" }]
+    ? [
+        { segment: "kore", label: "Kore", href: "/kore" },
+        { segment: "clientes", label: "Clientes", href: "/kore/clientes" },
+      ]
     : rawSegments
         .map((segment, index) => {
           const label = getSegmentLabel(segment, index, rawSegments);
@@ -90,7 +107,8 @@ function useVisibleSegments(pathname: string) {
           let nextIdx = index + 1;
           while (
             nextIdx < rawSegments.length &&
-            !SEGMENT_LABELS[rawSegments[nextIdx]]
+            !SEGMENT_LABELS[rawSegments[nextIdx]] &&
+            getSegmentLabel(rawSegments[nextIdx], nextIdx, rawSegments) === null
           ) {
             parts.push(rawSegments[nextIdx]);
             nextIdx++;
@@ -133,57 +151,41 @@ export function BreadcrumbNav({ className }: { className?: string }) {
 
   if (pathname === "/kore") return null;
 
-  const visibleSegments = useVisibleSegments(pathname);
+  const visibleSegments = getVisibleSegments(pathname);
 
   if (visibleSegments.length === 0) return null;
 
   return (
-    <LayoutGroup id="breadcrumb">
-      <motion.div
-        layout
-        className={`flex min-w-0 items-center gap-0.5 overflow-hidden pt-0 text-[9px] font-medium text-muted-foreground md:gap-1 md:text-base ${className ?? ""}`}
-      >
-        <div className="flex min-w-0 items-center gap-1 overflow-hidden mask-gradient">
-          <AnimatePresence mode="popLayout" initial={false}>
-            {visibleSegments.map((item, index) => {
-              const isLast = index === visibleSegments.length - 1;
+    <nav
+      aria-label="Breadcrumb"
+      className={`flex items-center gap-2 text-[9px] md:text-sm font-medium text-muted-foreground overflow-hidden pt-1 ${className ?? ""}`}
+    >
+      <div className="flex items-center gap-1 overflow-hidden mask-gradient">
+        {visibleSegments.map((item, index) => {
+          const isLast = index === visibleSegments.length - 1;
 
-              return (
-                <motion.div
-                  layout="position"
-                  key={item.href}
-                  initial={{ opacity: 0, x: 10, scale: 0.9 }}
-                  animate={{ opacity: 1, x: 0, scale: 1 }}
-                  exit={{
-                    opacity: 0,
-                    scale: 0.9,
-                    transition: { duration: 0.15 },
-                  }}
-                  transition={{
-                    type: "spring",
-                    stiffness: 350,
-                    damping: 25,
-                    mass: 1,
-                  }}
-                  className="flex shrink-0 items-center gap-0.5 whitespace-nowrap md:gap-1"
-                >
-                  <ChevronRight className="size-4 shrink-0 text-zinc-400/35 dark:text-zinc-500/45 md:size-5 md:text-muted-foreground/40" />
-                  <Link
-                    href={item.href}
-                    className={`truncate capitalize transition-colors hover:text-foreground ${
-                      isLast
-                        ? "pointer-events-none text-xs font-bold text-celeste-kore md:text-lg"
-                        : ""
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-        </div>
-      </motion.div>
-    </LayoutGroup>
+          return (
+            <div
+              key={item.href}
+              className="flex items-center gap-1 shrink-0 whitespace-nowrap"
+            >
+              {index > 0 ? (
+                <ChevronRight className="size-4 md:size-5 text-muted-foreground/40 shrink-0" />
+              ) : null}
+              <Link
+                href={item.href}
+                className={`capitalize hover:text-foreground transition-colors truncate ${
+                  isLast
+                    ? "text-foreground underline underline-offset-4 pointer-events-none text-[10px] md:text-base"
+                    : ""
+                }`}
+              >
+                {item.label}
+              </Link>
+            </div>
+          );
+        })}
+      </div>
+    </nav>
   );
 }

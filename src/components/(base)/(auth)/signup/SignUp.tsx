@@ -372,7 +372,7 @@ export default function SignUp({ isOpen, onClose }: SignUpProps) {
                     <button
                       type="submit"
                       disabled={logic.isPending}
-                      className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold uppercase text-[10px] tracking-widest hover:opacity-90 transition-all active:scale-95 disabled:opacity-50 shadow-sm cursor-pointer"
+                      className="h-12 w-full cursor-pointer rounded-xl border border-primary bg-transparent text-xs font-bold uppercase tracking-widest text-primary transition-colors hover:bg-primary/10 active:scale-[0.98] disabled:opacity-50"
                     >
                       {logic.isPending ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />

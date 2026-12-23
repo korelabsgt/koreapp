@@ -355,7 +355,7 @@ export const InfoPerfil = ({ userId, canEdit }: InfoPerfilProps) => {
             onClick={handleSave}
             disabled={!hasChanges || saving}
             className={cn(
-              "flex items-center justify-center gap-2 h-12 md:h-10 px-8 bg-primary text-primary-foreground rounded-xl font-bold shadow-lg transition-all active:scale-95 disabled:opacity-40 disabled:grayscale w-full md:w-auto",
+              "flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary bg-transparent px-8 text-xs font-bold text-primary transition-colors hover:bg-primary/10 active:scale-[0.98] disabled:opacity-40 disabled:grayscale md:h-10 md:w-auto",
             )}
           >
             {saving ? (

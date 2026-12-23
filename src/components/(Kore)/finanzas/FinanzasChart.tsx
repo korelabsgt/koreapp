@@ -147,7 +147,7 @@ export function FinanzasChart({ data, filterPeriod, dateDia, dateMes, dateRango 
 
   if (chartData.length === 0) {
     return (
-      <div className="w-full bg-white dark:bg-[#161618] border border-slate-200 dark:border-[#2A2A2E] rounded-2xl p-8 flex flex-col items-center justify-center gap-3 text-center">
+      <div className="w-full bg-white dark:bg-zinc-900 border border-border dark:border-zinc-700 rounded-2xl p-8 flex flex-col items-center justify-center gap-3 text-center">
         <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#212124] flex items-center justify-center">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-400 dark:text-gray-500">
             <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
@@ -206,7 +206,7 @@ export function FinanzasChart({ data, filterPeriod, dateDia, dateMes, dateRango 
   };
 
   return (
-    <div className="w-full bg-white dark:bg-[#161618] border border-slate-200 dark:border-[#2A2A2E] rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+    <div className="w-full bg-white dark:bg-zinc-900 border border-border dark:border-zinc-700 rounded-2xl p-4 sm:p-5 relative overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div>

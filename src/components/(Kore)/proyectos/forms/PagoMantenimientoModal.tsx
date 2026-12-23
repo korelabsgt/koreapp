@@ -195,7 +195,7 @@ export function PagoMantenimientoModal({ proyecto, onClose, onSuccess }: PagoMan
           sugerido,
           new Date().toISOString(),
           periodKey,
-          `Pago de mantenimiento de ${monthName} ${selectedYear}`,
+          "Pago de mantenimiento",
           newProximaFecha
         );
         setLoading(false);

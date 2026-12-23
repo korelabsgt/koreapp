@@ -2,6 +2,7 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
+import { requireTenantContext } from "@/lib/bms/tenant";
 import { finanzasSchema, GastoFormValues, ingresoSchema, IngresoFormValues, DBGasto, DBFlujoCaja } from "./zod";
 
 export async function obtenerFlujoCaja() {
@@ -50,28 +51,22 @@ export async function crearGasto(formData: GastoFormValues) {
   const supabase = await createClient();
 
   try {
+    const ctx = await requireTenantContext({ requireAdmin: true });
     // 1. Validar datos
     const parsed = finanzasSchema.safeParse(formData);
     if (!parsed.success) {
       return { error: "Datos inválidos", details: parsed.error.format() };
     }
 
-    // 2. Obtener usuario actual
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    
-    if (authError || !user) {
-      return { error: "Usuario no autenticado" };
-    }
-
-    // 3. Insertar en pro_gastos
+    // 2. Insertar en pro_gastos
     const { error: insertError } = await supabase
       .from("pro_gastos")
       .insert({
+        organization_id: ctx.organizationId,
         tipo: parsed.data.tipo,
         descripcion: parsed.data.descripcion,
         monto: parsed.data.monto,
-        usuario_id: user.id,
-        // estado y fecha toman valores default si no se envían
+        usuario_id: ctx.userId,
       });
 
     if (insertError) {
@@ -91,24 +86,20 @@ export async function crearIngreso(formData: IngresoFormValues) {
   const supabase = await createClient();
 
   try {
+    const ctx = await requireTenantContext();
     const parsed = ingresoSchema.safeParse(formData);
     if (!parsed.success) {
       return { error: "Datos inválidos", details: parsed.error.format() };
     }
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    
-    if (authError || !user) {
-      return { error: "Usuario no autenticado" };
-    }
-
     const { error: insertError } = await supabase
       .from("pro_ingresos")
       .insert({
+        organization_id: ctx.organizationId,
         categoria: parsed.data.categoria,
         descripcion: parsed.data.descripcion,
         monto: parsed.data.monto,
-        usuario_id: user.id,
+        usuario_id: ctx.userId,
       });
 
     if (insertError) {
@@ -128,6 +119,7 @@ export async function actualizarGasto(id: string, formData: GastoFormValues) {
   const supabase = await createClient();
 
   try {
+    const ctx = await requireTenantContext({ requireAdmin: true });
     const parsed = finanzasSchema.safeParse(formData);
     if (!parsed.success) {
       return { error: "Datos inválidos", details: parsed.error.format() };
@@ -140,7 +132,8 @@ export async function actualizarGasto(id: string, formData: GastoFormValues) {
         descripcion: parsed.data.descripcion,
         monto: parsed.data.monto,
       })
-      .eq("id", id);
+      .eq("id", id)
+      .eq("organization_id", ctx.organizationId);
 
     if (updateError) {
       console.error("Error al actualizar gasto:", updateError);
@@ -159,10 +152,12 @@ export async function anularGasto(id: string) {
   const supabase = await createClient();
 
   try {
+    const ctx = await requireTenantContext({ requireAdmin: true });
     const { error } = await supabase
       .from("pro_gastos")
       .update({ estado: "anulado", monto: 0 })
-      .eq("id", id);
+      .eq("id", id)
+      .eq("organization_id", ctx.organizationId);
 
     if (error) {
       console.error("Error al anular gasto:", error);
@@ -181,10 +176,12 @@ export async function anularIngreso(id: string) {
   const supabase = await createClient();
 
   try {
+    const ctx = await requireTenantContext();
     const { error } = await supabase
       .from("pro_ingresos")
       .update({ estado: "anulado", monto: 0 })
-      .eq("id", id);
+      .eq("id", id)
+      .eq("organization_id", ctx.organizationId);
 
     if (error) {
       console.error("Error al anular ingreso:", error);

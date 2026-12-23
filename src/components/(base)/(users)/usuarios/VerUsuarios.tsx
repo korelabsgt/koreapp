@@ -1,18 +1,26 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useMemo, Fragment } from "react";
 import { useUsers } from "./lib/hooks";
 import { useUser } from "@/components/(base)/providers/UserProvider";
-import {
-  Loader2,
-  UserX,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Search,
-} from "lucide-react";
+import { ArrowLeft, Loader2, UserX, Plus, Search } from "lucide-react";
 import VerPerfil from "@/components/(base)/(users)/profile/VerPerfil";
 import SignUp from "@/components/(base)/(auth)/signup/SignUp";
+import {
+  koreTableAccentBarClass,
+  koreTableBodyRowClass,
+  koreTableCardShellClass,
+  koreTableCellDividerClass,
+  koreTableHeadRowClass,
+  koreTableOutlineButtonClass,
+  koreTableSearchInputClass,
+  koreTableToolbarGridClass,
+  koreTableToolbarSectionClass,
+  KoreTablePaginationFooter,
+} from "@/components/ui/kore-table";
+import type { SigetTablaPageSizeValue } from "@/components/ui/siget-tabla-page-size-select";
+import { cn } from "@/lib/utils";
 
 export function VerUsuarios() {
   const user = useUser();
@@ -24,7 +32,7 @@ export function VerUsuarios() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState<number | "all">(10);
+  const [pageSize, setPageSize] = useState<SigetTablaPageSizeValue>(15);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSignUpOpen, setIsSignUpOpen] = useState(false);
@@ -48,8 +56,7 @@ export function VerUsuarios() {
 
   const availableRoles = useMemo(() => {
     if (!users) return [];
-    const roles = Array.from(new Set(users.map((u) => u.rol))).filter(Boolean);
-    return roles;
+    return Array.from(new Set(users.map((u) => u.rol))).filter(Boolean);
   }, [users]);
 
   const filteredUsers = useMemo(() => {
@@ -74,19 +81,14 @@ export function VerUsuarios() {
 
   const totalUsers = filteredUsers.length;
   const isAll = pageSize === "all";
-  const totalPages = isAll ? 1 : Math.ceil(totalUsers / (pageSize as number));
+  const totalPages = isAll ? 1 : Math.max(1, Math.ceil(totalUsers / pageSize));
+  const pageSafe = isAll ? 1 : Math.min(currentPage, totalPages);
+  const rowOffset = isAll ? 0 : (pageSafe - 1) * pageSize;
 
   const paginatedUsers = useMemo(() => {
     if (isAll) return filteredUsers;
-    const size = pageSize as number;
-    return filteredUsers.slice((currentPage - 1) * size, currentPage * size);
-  }, [filteredUsers, isAll, currentPage, pageSize]);
-
-  const handlePageSizeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const val = e.target.value;
-    setPageSize(val === "all" ? "all" : Number(val));
-    setCurrentPage(1);
-  };
+    return filteredUsers.slice(rowOffset, rowOffset + pageSize);
+  }, [filteredUsers, isAll, rowOffset, pageSize]);
 
   if (isLoading) {
     return (
@@ -107,111 +109,68 @@ export function VerUsuarios() {
 
   return (
     <>
-      <div className="flex flex-col h-[calc(100vh-4rem)] w-full max-w-3xl mx-auto pt-32 md:pt-36 pb-10 overflow-hidden">
-        <div className="flex flex-col gap-6 mb-6 px-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm xl:text-xl font-bold tracking-tight text-foreground">
-                Gestión de Usuarios
-              </h2>
-              <p className="text-xs">
-                Rol Actual:{" "}
-                <span className="text-[10px] underline font-bold uppercase">
-                  {roleLabels[userRole] || userRole}
-                </span>
-              </p>
-            </div>
-            {(userRole === "admin" || userRole === "super") && (
-              <button
-                onClick={() => setIsSignUpOpen(true)}
-                className="inline-flex items-center justify-center rounded-lg text-sm font-medium transition-colors bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 cursor-pointer"
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Nuevo Usuario
-              </button>
-            )}
-          </div>
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-2 px-0 pt-2 pb-10 sm:gap-4 md:px-6 md:pt-6">
+        <header className="flex flex-col gap-1 px-2 md:px-1">
+          <Link
+            href="/kore/admin"
+            className="inline-flex w-fit items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
+          >
+            <ArrowLeft className="size-3.5" />
+            Volver
+          </Link>
+          <h1 className="text-xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
+            Gestión de <span className="text-primary">Usuarios</span>
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Rol Actual:{" "}
+            <span className="text-[10px] font-bold uppercase underline">
+              {roleLabels[userRole] || userRole}
+            </span>
+          </p>
+        </header>
 
-          <div className="flex items-center gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder="Buscar por nombre..."
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full pl-10 pr-4 py-2 rounded-lg border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all text-foreground h-9"
-              />
-            </div>
-
-            <div className="flex items-center gap-3 shrink-0">
-              <select
-                value={pageSize}
-                onChange={handlePageSizeChange}
-                className="h-9 rounded-md border border-border bg-card px-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer shrink-0"
-              >
-                <option value={5}>5</option>
-                <option value={10}>10</option>
-                <option value="all">Todos</option>
-              </select>
-
-              {!isAll && (
-                <>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      disabled={currentPage === 1}
-                      className="h-9 w-9 inline-flex items-center justify-center rounded-md border border-border bg-card hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <span className="text-xs font-mono text-muted-foreground min-w-[30px] text-center font-bold">
-                      {currentPage}/{totalPages}
-                    </span>
-                    <button
-                      onClick={() =>
-                        setCurrentPage((p) => Math.min(totalPages, p + 1))
-                      }
-                      disabled={currentPage === totalPages}
-                      className="h-9 w-9 inline-flex items-center justify-center rounded-md border border-border bg-card hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
+        <div className={cn("flex w-full min-w-0 flex-col", koreTableCardShellClass)}>
+          <div className={koreTableAccentBarClass} aria-hidden />
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className={koreTableToolbarSectionClass}>
+              <div className={koreTableToolbarGridClass}>
+                <div className="flex min-w-0 w-full flex-col gap-2 sm:flex-row sm:items-center">
+                  <div className="relative min-w-0 w-full flex-1">
+                    <Search
+                      className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                      aria-hidden
+                    />
+                    <input
+                      type="search"
+                      placeholder="Buscar por nombre..."
+                      value={searchQuery}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setCurrentPage(1);
+                      }}
+                      className={koreTableSearchInputClass}
+                    />
                   </div>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-auto border border-border/50 rounded-2xl bg-card mx-4">
-          <table className="w-full text-left border-collapse">
-            <thead className="sticky top-0 bg-celeste-kore/10 dark:bg-celeste-kore/20 backdrop-blur-md z-20 border-b border-border/50">
-              <tr>
-                <th className="px-4 py-4 text-[10px] text-celeste-kore dark:text-white uppercase tracking-[0.15em] font-black">
-                  <select
-                    value={sortOrder}
-                    onChange={(e) =>
-                      setSortOrder(e.target.value as "asc" | "desc")
-                    }
-                    className="bg-transparent font-black text-celeste-kore dark:text-white focus:outline-none cursor-pointer hover:opacity-80 transition-opacity uppercase text-[10px] w-full sm:w-auto"
-                  >
-                    <option value="asc">Ordenar (A-Z)</option>
-                    <option value="desc">Ordenar (Z-A)</option>
-                  </select>
-                </th>
-                <th className="px-4 py-4 text-[10px] text-celeste-kore dark:text-white uppercase tracking-[0.15em] font-black text-right">
-                  <div className="flex items-center justify-end gap-1">
+                  <div className="flex shrink-0 items-center gap-2">
+                    <select
+                      value={sortOrder}
+                      onChange={(e) =>
+                        setSortOrder(e.target.value as "asc" | "desc")
+                      }
+                      aria-label="Ordenar usuarios"
+                      className="h-11 rounded-xl border border-border bg-white px-3 text-xs font-bold text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-zinc-700 dark:bg-zinc-900 cursor-pointer"
+                    >
+                      <option value="asc">Orden: A-Z</option>
+                      <option value="desc">Orden: Z-A</option>
+                    </select>
                     <select
                       value={roleFilter}
                       onChange={(e) => {
                         setRoleFilter(e.target.value);
                         setCurrentPage(1);
                       }}
-                      className="bg-transparent font-black text-celeste-kore dark:text-white focus:outline-none cursor-pointer hover:opacity-80 transition-opacity text-[10px] uppercase text-right"
+                      aria-label="Filtrar por rol"
+                      className="h-11 rounded-xl border border-border bg-white px-3 text-xs font-bold text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-zinc-700 dark:bg-zinc-900 cursor-pointer"
                     >
                       <option value="all">Rol: Todos</option>
                       {availableRoles.map((role) => (
@@ -221,62 +180,132 @@ export function VerUsuarios() {
                       ))}
                     </select>
                   </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {paginatedUsers.map((userItem, index) => {
-                const firstLetter = (userItem.nombre || "#")
-                  .charAt(0)
-                  .toUpperCase();
-                const prevFirstLetter =
-                  index > 0
-                    ? (paginatedUsers[index - 1].nombre || "#")
-                        .charAt(0)
-                        .toUpperCase()
-                    : null;
-                const showSeparator = firstLetter !== prevFirstLetter;
+                </div>
 
-                return (
-                  <Fragment key={userItem.id}>
-                    {showSeparator && (
-                      <tr>
-                        <td
-                          colSpan={2}
-                          className="bg-muted/30 px-4 py-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest border-y border-border/50"
-                        >
-                          {firstLetter}
-                        </td>
-                      </tr>
-                    )}
-                    <tr
-                      onClick={() => handleUserClick(userItem.id)}
-                      className="group border-b border-border/50 last:border-0 even:bg-muted/10 odd:bg-transparent hover:bg-muted/30 transition-colors cursor-pointer"
+                {(userRole === "admin" || userRole === "super") && (
+                  <div className="flex w-full shrink-0 items-center justify-end lg:w-auto">
+                    <button
+                      type="button"
+                      onClick={() => setIsSignUpOpen(true)}
+                      className={koreTableOutlineButtonClass}
                     >
-                      <td className="px-4 py-4 text-sm font-medium group-hover:text-primary transition-colors">
-                        {userItem.nombre || "Sin Nombre"}
-                      </td>
-                      <td className="px-4 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <span className="capitalize text-[10px] font-bold bg-primary/5 px-2 py-0.5 rounded border border-primary/10">
-                            {userItem.rol ? roleLabels[userItem.rol] || userItem.rol : "Sin Rol"}
-                          </span>
-                        </div>
+                      <Plus className="size-4 shrink-0" aria-hidden />
+                      Añadir
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="w-full min-w-0 overflow-x-auto">
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className={koreTableHeadRowClass}>
+                    <th
+                      className={cn(
+                        "w-0 whitespace-nowrap px-3 py-3.5 text-center",
+                        koreTableCellDividerClass,
+                      )}
+                    >
+                      No.
+                    </th>
+                    <th
+                      className={cn(
+                        "px-4 py-3.5 text-center",
+                        koreTableCellDividerClass,
+                      )}
+                    >
+                      Nombre
+                    </th>
+                    <th className="w-0 whitespace-nowrap px-4 py-3.5 text-center">Rol</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedUsers.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={3}
+                        className="px-4 py-14 text-center text-sm font-semibold text-muted-foreground"
+                      >
+                        {searchQuery
+                          ? "Sin coincidencias con la búsqueda."
+                          : "No hay usuarios disponibles con estos filtros."}
                       </td>
                     </tr>
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
+                  ) : (
+                    paginatedUsers.map((userItem, index) => {
+                      const firstLetter = (userItem.nombre || "#")
+                        .charAt(0)
+                        .toUpperCase();
+                      const prevFirstLetter =
+                        index > 0
+                          ? (paginatedUsers[index - 1].nombre || "#")
+                              .charAt(0)
+                              .toUpperCase()
+                          : null;
+                      const showSeparator = firstLetter !== prevFirstLetter;
 
-          {filteredUsers.length === 0 && (
-            <div className="p-12 text-center text-muted-foreground text-xs uppercase font-medium">
-              {searchQuery
-                ? "No se encontraron coincidencias."
-                : "No hay usuarios disponibles con estos filtros."}
+                      return (
+                        <Fragment key={userItem.id}>
+                          {showSeparator && (
+                            <tr className="border-b border-border bg-zinc-100/70 dark:border-zinc-800 dark:bg-zinc-800/50">
+                              <td
+                                colSpan={3}
+                                className="px-4 py-1.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
+                              >
+                                {firstLetter}
+                              </td>
+                            </tr>
+                          )}
+                          <tr
+                            onClick={() => handleUserClick(userItem.id)}
+                            className={cn(koreTableBodyRowClass, "group cursor-pointer")}
+                          >
+                            <td
+                              className={cn(
+                                "w-0 whitespace-nowrap px-3 py-3.5 text-center font-medium tabular-nums text-muted-foreground",
+                                koreTableCellDividerClass,
+                              )}
+                            >
+                              {rowOffset + index + 1}
+                            </td>
+                            <td
+                              className={cn(
+                                "px-4 py-3.5 font-semibold text-foreground transition-colors group-hover:text-primary",
+                                koreTableCellDividerClass,
+                              )}
+                            >
+                              {userItem.nombre || "Sin Nombre"}
+                            </td>
+                            <td className="w-0 whitespace-nowrap px-4 py-3.5 text-center">
+                              <span className="inline-flex rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">
+                                {userItem.rol
+                                  ? roleLabels[userItem.rol] || userItem.rol
+                                  : "Sin Rol"}
+                              </span>
+                            </td>
+                          </tr>
+                        </Fragment>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
             </div>
-          )}
+
+            {filteredUsers.length > 0 && (
+              <KoreTablePaginationFooter
+                pageSize={pageSize}
+                onPageSizeChange={(next) => {
+                  setPageSize(next);
+                  setCurrentPage(1);
+                }}
+                page={pageSafe}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
+            )}
+          </div>
         </div>
       </div>
 

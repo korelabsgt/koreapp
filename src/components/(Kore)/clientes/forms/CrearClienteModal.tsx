@@ -195,7 +195,7 @@ export function CrearClienteModal({ isOpen, onClose, onSuccess, initialName }: C
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex items-center gap-2 px-7 py-3 rounded-xl text-sm font-black uppercase tracking-wider bg-celeste-kore text-white hover:bg-celeste-kore/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-celeste-kore/20"
+                  className="flex cursor-pointer items-center gap-2 rounded-xl border border-primary bg-transparent px-7 py-3 text-xs font-bold uppercase tracking-wider text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                   REGISTRAR

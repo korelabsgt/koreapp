@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useUserContext } from "@/components/(base)/providers/UserProvider";
 import {
-  getProyectoCode,
   getProyectoPathSegment,
   getProyectoQrPath,
+  getProyectoVerPath,
   matchProyectoFromPathSegment,
 } from "@/components/(Kore)/proyectos/lib/helpers";
 import {
@@ -15,7 +16,7 @@ import {
   OtrosCamposProyecto,
   Proyecto,
 } from "@/components/(Kore)/proyectos/lib/zod";
-import { Download, QrCode, RefreshCw } from "lucide-react";
+import { ArrowLeft, Download, QrCode, RefreshCw } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QRCode } from "react-qrcode-logo";
@@ -124,17 +125,23 @@ function QRProyectoContent({ proyecto }: { proyecto: Proyecto }) {
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto space-y-6 px-2 pt-32 pb-8 md:px-4 md:pt-28">
+    <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-3 px-0 pt-2 pb-8 text-foreground sm:gap-5 md:px-6 md:pt-6">
       <title>{`Código QR: ${proyecto.nombre} | KOREapp`}</title>
 
       {/* HEADER SECTION */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-4xl font-black tracking-tight mt-0.5 sm:mt-1 leading-none uppercase">
-            CÓDIGO <br className="hidden sm:block" />
-            <span className="text-celeste-kore">QR</span>
+      <div className="flex flex-col items-start justify-between gap-4 px-2 sm:flex-row sm:items-center md:px-1">
+        <div className="space-y-1">
+          <Link
+            href={getProyectoVerPath(proyecto)}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
+          >
+            <ArrowLeft className="size-3.5" />
+            Volver
+          </Link>
+          <h1 className="text-xl font-black uppercase tracking-tight sm:text-3xl">
+            Código <span className="text-primary">QR</span>
           </h1>
-          <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-1.5 uppercase font-black tracking-wider">
+          <p className="text-xs font-black uppercase tracking-wider text-zinc-600 dark:text-zinc-400 sm:text-sm">
             {proyecto.nombre}
           </p>
         </div>
@@ -180,7 +187,7 @@ function QRProyectoContent({ proyecto }: { proyecto: Proyecto }) {
         {/* Right Column: Configuration and Project Info */}
         <div className="space-y-6">
           {/* Configuración Acceso Cliente Card */}
-          <div className="rounded-2xl border border-border dark:border-white/10 bg-gradient-to-br from-card/80 to-card/40 backdrop-blur-xl shadow-md p-5 sm:p-6 space-y-4">
+          <div className="rounded-2xl border border-border bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 p-5 sm:p-6 space-y-4">
             <h3 className="text-[10px] sm:text-xs font-black text-[#B7494E] uppercase tracking-widest border-b border-zinc-200 dark:border-zinc-800/80 pb-1.5">
               Configurar Acceso Cliente
             </h3>
@@ -236,7 +243,7 @@ function QRProyectoContent({ proyecto }: { proyecto: Proyecto }) {
           </div>
 
           {/* Información del Proyecto Card */}
-          <div className="rounded-2xl border border-border dark:border-white/10 bg-gradient-to-br from-card/80 to-card/40 backdrop-blur-xl shadow-md p-5 sm:p-6 space-y-3">
+          <div className="rounded-2xl border border-border bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 p-5 sm:p-6 space-y-3">
             <h3 className="text-[10px] sm:text-xs font-black text-celeste-kore uppercase tracking-widest border-b border-zinc-200 dark:border-zinc-800/80 pb-1.5">
               Información del Proyecto
             </h3>
@@ -277,7 +284,11 @@ export function QRProyectoView() {
 
   const proyecto = useMemo(() => {
     if (!proyectos || !pathSegment) return null;
-    return matchProyectoFromPathSegment(proyectos, pathSegment);
+    const preferredId =
+      typeof window !== "undefined"
+        ? sessionStorage.getItem("selectedProyectoId")
+        : null;
+    return matchProyectoFromPathSegment(proyectos, pathSegment, preferredId);
   }, [pathSegment, proyectos]);
 
   const notFound = Boolean(proyectos && pathSegment && !proyecto);
@@ -299,11 +310,7 @@ export function QRProyectoView() {
 
     sessionStorage.setItem("selectedProyectoId", proyecto.id);
     const canonicalSegment = getProyectoPathSegment(proyecto);
-    if (
-      pathSegment !== proyecto.id &&
-      pathSegment !== getProyectoCode(proyecto.id) &&
-      pathSegment !== canonicalSegment
-    ) {
+    if (pathSegment !== canonicalSegment) {
       router.replace(getProyectoQrPath(proyecto));
     }
   }, [pathSegment, proyecto, router]);

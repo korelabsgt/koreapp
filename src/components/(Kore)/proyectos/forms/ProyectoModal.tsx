@@ -132,7 +132,7 @@ export default function ProyectoModal({ isOpen, onClose, proyecto }: ProyectoMod
       precio: 0,
       monto_mensual_fijo: 0,
       mantenimiento_fecha_cobro: "",
-      estado: "En progreso",
+      estado: "En curso",
       vendedor_id: "",
       deducciones: [],
     },
@@ -280,7 +280,7 @@ export default function ProyectoModal({ isOpen, onClose, proyecto }: ProyectoMod
           precio: 0,
           monto_mensual_fijo: 0,
           mantenimiento_fecha_cobro: "",
-          estado: "En progreso",
+          estado: "En curso",
           vendedor_id: "",
           deducciones: [
             { tipo: "Vendedor", porcentaje: 10, descripcion: "Comisión Vendedor", usuario_id: "" },

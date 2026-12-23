@@ -207,7 +207,7 @@ export function CrearGastoModal({ isOpen, onClose, tipo = "gasto" }: CrearGastoM
             <button
               type="submit"
               disabled={mutation.isPending}
-              className={`flex-1 h-11 rounded-xl ${isIngreso ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-celeste-kore hover:bg-celeste-kore/90'} text-sm font-black text-white uppercase tracking-wider flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed`}
+              className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary bg-transparent text-xs font-bold uppercase tracking-wider text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {mutation.isPending ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

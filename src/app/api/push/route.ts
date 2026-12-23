@@ -1,70 +1,64 @@
-import webpush from "web-push";
 import { NextResponse } from "next/server";
-import { createClient } from "@/utils/supabase/server";
+import { getTenantContext } from "@/lib/bms/tenant";
+import { dispatchNotifications, notifyOrgUsers } from "@/lib/bms/notifications";
+import type { NotificationModule } from "@/lib/bms/types";
+
+const VALID_MODULES = new Set<NotificationModule>([
+  "clients",
+  "quotes",
+  "projects",
+  "finance",
+  "expenses",
+  "system",
+]);
 
 export async function POST(req: Request) {
-  if (process.env.APP_ENV !== 'production') {
-    return NextResponse.json({ error: 'Push notifications are disabled in non-production environments.' }, { status: 503 })
-  }
   try {
-    const { title, body, url, userId, broadcast } = await req.json();
-    const supabase = await createClient();
-
-    webpush.setVapidDetails(
-      "mailto:soporte@cermad.com",
-      process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY as string,
-      process.env.VAPID_PRIVATE_KEY as string
-    );
-
-    let query = supabase.from("push_subscriptions").select("*");
-
-    if (!broadcast && userId) {
-      query = query.eq("user_id", userId);
+    const ctx = await getTenantContext();
+    if (!ctx) {
+      return NextResponse.json({ error: "No autenticado" }, { status: 401 });
     }
 
-    const { data: subscriptions, error } = await query;
-    if (error) {
-      console.error("Error fetching subscriptions:", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    const body = await req.json();
+    const title = String(body?.title || "Nueva notificación").slice(0, 140);
+    const message = String(body?.body || body?.message || "Tienes una actualización en el sistema.").slice(0, 500);
+    const actionUrl = typeof body?.url === "string" ? body.url : "/kore/inbox";
+    const moduleRaw = String(body?.module || "system") as NotificationModule;
+    const notifModule: NotificationModule = VALID_MODULES.has(moduleRaw)
+      ? moduleRaw
+      : "system";
+
+    if (body?.broadcast && ctx.isOrgAdmin) {
+      const res = await notifyOrgUsers({
+        organizationId: ctx.organizationId,
+        module: notifModule,
+        title,
+        message,
+        actionUrl,
+      });
+      return NextResponse.json({ success: true, sent: res.sent });
     }
 
-    if (!subscriptions || subscriptions.length === 0) {
-      return NextResponse.json({ message: "No subscriptions found" });
-    }
+    const targetUserId =
+      typeof body?.userId === "string" && ctx.isOrgAdmin
+        ? body.userId
+        : ctx.userId;
 
-    const payload = JSON.stringify({ 
-      title: title || "Nueva Notificación", 
-      body: body || "Tienes un nuevo mensaje", 
-      url: url || "/", 
-      icon: "/icon-192x192.png" 
+    const res = await dispatchNotifications({
+      organizationId: ctx.organizationId,
+      userIds: [targetUserId],
+      module: notifModule,
+      title,
+      message,
+      actionUrl,
     });
 
-    const sendPromises = subscriptions.map(async (sub) => {
-      const pushSubscription = {
-        endpoint: sub.endpoint,
-        keys: {
-          p256dh: sub.p256dh,
-          auth: sub.auth,
-        },
-      };
-
-      try {
-        await webpush.sendNotification(pushSubscription, payload);
-      } catch (err: unknown) {
-        if ((err as { statusCode?: number }).statusCode === 410 || (err as { statusCode?: number }).statusCode === 404) {
-          // Subscription expired or invalid
-          await supabase.from("push_subscriptions").delete().eq("id", sub.id);
-        } else {
-          console.error("Error sending push to endpoint", sub.id, err);
-        }
-      }
-    });
-
-    await Promise.all(sendPromises);
-
-    return NextResponse.json({ success: true, message: `Notifications sent to ${subscriptions.length} devices.` });
+    return NextResponse.json({ success: true, sent: res.sent });
   } catch (err: unknown) {
-    console.error("Push Error: ", err);
-    return NextResponse.json({ error: (err as Error).message }, { status: 500 });
+    console.error("Push Error:", err);
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Error interno" },
+      { status: 500 },
+    );
   }
 }

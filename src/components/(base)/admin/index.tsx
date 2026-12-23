@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { getPendingDevicesCount } from "@/components/(Kore)/admin/lib/actions";
 import AnimatedIcon from "@/components/ui/AnimatedIcon";
 import { AdminCards } from "./AdminCards";
@@ -23,9 +25,16 @@ export async function AdminPanel() {
   const pendingDevices = (await getPendingDevicesCount()) ?? 0;
 
   return (
-    <div className="space-y-8 w-full p-4 md:p-6 pt-32 md:pt-28">
+    <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-2 px-0 pt-2 pb-8 text-foreground sm:gap-5 md:px-6 md:pt-6">
       {/* Header */}
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1 px-2 md:px-1">
+        <Link
+          href="/kore"
+          className="inline-flex w-fit items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
+        >
+          <ArrowLeft className="size-3.5" />
+          Volver
+        </Link>
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20">
             <AnimatedIcon iconKey="oskfhomm" size={28} />

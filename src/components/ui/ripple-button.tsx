@@ -63,7 +63,7 @@ export const RippleButton = React.forwardRef<HTMLButtonElement, RippleButtonProp
       <button
         ref={ref}
         className={cn(
-          "ripple-button relative flex cursor-pointer items-center justify-center overflow-hidden rounded-lg border-2 bg-background px-4 py-2 text-center text-primary",
+          "ripple-button relative inline-flex cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-primary bg-transparent px-4 py-2 text-center text-xs font-bold text-primary transition-colors hover:bg-primary/10",
           className,
         )}
         onClick={handleClick}

@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
+  ArrowLeft,
   Search, 
   Wallet,
   ArrowUpRight,
@@ -32,7 +34,10 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { CrearGastoModal } from "@/components/(Kore)/finanzas/forms/CrearGastoModal";
+import { CobrosPanel } from "@/components/(Kore)/finanzas/CobrosPanel";
 import { FinanzasChart, FlujoCajaItem } from "@/components/(Kore)/finanzas/FinanzasChart";
+import { ModuleInboxButton } from "@/components/(Kore)/notifications/ModuleInboxButton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 
@@ -319,41 +324,44 @@ export function FinanzasDashboard() {
   }
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-2 pt-32 pb-8 md:px-4 md:pt-28 space-y-8 text-slate-900 dark:text-white font-sans">
-      
+    <Tabs
+      defaultValue="cobros"
+      className="relative mx-auto flex w-full max-w-6xl flex-col gap-2 px-0 pt-2 pb-8 text-slate-900 dark:text-white font-sans sm:gap-5 md:px-6 md:pt-6"
+    >
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="flex flex-col">
-            <h1 className="text-xl sm:text-4xl font-black tracking-tight mt-0.5 sm:mt-1 leading-none uppercase">
-              CONTROL <span className="text-destructive">FINANCIERO</span>
-            </h1>
-          </div>
+      <div className="flex flex-col justify-between gap-4 px-2 md:flex-row md:items-end md:px-1">
+        <div className="flex flex-col space-y-1">
+          <Link
+            href="/kore"
+            className="inline-flex w-fit items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
+          >
+            <ArrowLeft className="size-3.5" />
+            Volver
+          </Link>
+          <h1 className="text-xl sm:text-3xl font-black tracking-tight uppercase text-foreground">
+            Control <span className="text-primary">Financiero</span>
+          </h1>
         </div>
-        <div className="flex flex-row items-center gap-3 w-full sm:w-auto">
-          <button
-            onClick={() => {
-              setModalTipo("ingreso");
-              setIsCrearModalOpen(true);
-            }}
-            className="flex-1 sm:flex-none flex items-center justify-center px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 rounded-full transition-all text-sm font-semibold tracking-wide"
-          >
-            + Ingreso
-          </button>
-          <button
-            onClick={() => {
-              setModalTipo("gasto");
-              setIsCrearModalOpen(true);
-            }}
-            className="flex-1 sm:flex-none flex items-center justify-center px-4 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 rounded-full transition-all text-sm font-semibold tracking-wide"
-          >
-            + Egreso
-          </button>
+        <div className="flex w-full flex-wrap items-center justify-end gap-3 md:w-auto">
+          <TabsList className="w-auto overflow-x-auto">
+            <TabsTrigger value="cobros" className="px-3 py-2">
+              Cobros y Cuentas
+            </TabsTrigger>
+            <TabsTrigger value="flujo" className="px-3 py-2">
+              Flujo de Caja
+            </TabsTrigger>
+          </TabsList>
+          <ModuleInboxButton module="finance" />
         </div>
       </div>
 
+        <TabsContent value="cobros" className="mt-0">
+          <CobrosPanel />
+        </TabsContent>
+
+        <TabsContent value="flujo" className="mt-0 space-y-6">
       {/* ── Panel de métricas + filtros + gráfica ─────────────────────── */}
-      <div className="bg-white dark:bg-[#161618] border border-slate-200 dark:border-[#2A2A2E] rounded-2xl p-4 sm:p-6 flex flex-col gap-5 shadow-sm">
+      <div className="bg-white dark:bg-zinc-900 border border-border dark:border-zinc-700 rounded-2xl p-4 sm:p-6 flex flex-col gap-5 shadow-sm">
 
         {/* Metrics Cards */}
         <div className="grid grid-cols-3 gap-2.5 md:gap-4">
@@ -478,9 +486,9 @@ export function FinanzasDashboard() {
 
       </div>{/* fin panel */}
 
-      {/* Toolbar - Search & Filter */}
-      <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white dark:bg-[#161618] p-3 rounded-2xl border border-slate-200 dark:border-[#2A2A2E]">
-        <div className="relative w-full sm:w-[400px]">
+      {/* Toolbar - Search, Filter & Actions */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative w-full lg:max-w-sm">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-gray-500" />
           <input
             type="text"
@@ -489,30 +497,53 @@ export function FinanzasDashboard() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
-        </div>        <div className="flex items-center bg-slate-50 dark:bg-[#212124] border border-slate-200 dark:border-transparent rounded-xl p-1 w-full sm:w-auto overflow-x-auto">
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center bg-slate-50 dark:bg-[#212124] border border-slate-200 dark:border-transparent rounded-xl p-1 overflow-x-auto">
+            <button
+              onClick={() => setFilterMovimiento("todos")}
+              className={`px-4 py-1.5 rounded-lg text-xs font-black uppercase transition-all border ${filterMovimiento === "todos" ? "bg-celeste-kore/10 text-celeste-kore border-celeste-kore/30 shadow-sm" : "border-transparent text-slate-400 dark:text-gray-500 hover:text-slate-800 dark:hover:text-gray-300"}`}
+            >
+              Todos
+            </button>
+            <button
+              onClick={() => setFilterMovimiento("ingreso")}
+              className={`px-4 py-1.5 rounded-lg text-xs font-black uppercase transition-all border ${filterMovimiento === "ingreso" ? "bg-celeste-kore/10 text-celeste-kore border-celeste-kore/30 shadow-sm" : "border-transparent text-slate-400 dark:text-gray-500 hover:text-slate-800 dark:hover:text-gray-300"}`}
+            >
+              Ingreso
+            </button>
+            <button
+              onClick={() => setFilterMovimiento("egreso")}
+              className={`px-4 py-1.5 rounded-lg text-xs font-black uppercase transition-all border ${filterMovimiento === "egreso" ? "bg-celeste-kore/10 text-celeste-kore border-celeste-kore/30 shadow-sm" : "border-transparent text-slate-400 dark:text-gray-500 hover:text-slate-800 dark:hover:text-gray-300"}`}
+            >
+              Egreso
+            </button>
+          </div>
           <button
-            onClick={() => setFilterMovimiento("todos")}
-            className={`px-6 py-2 rounded-xl text-xs font-black uppercase transition-all border ${filterMovimiento === "todos" ? "bg-celeste-kore/10 text-celeste-kore border-celeste-kore/30 shadow-sm" : "border-transparent text-slate-400 dark:text-gray-500 hover:text-slate-800 dark:hover:text-gray-300"}`}
+            type="button"
+            onClick={() => {
+              setModalTipo("ingreso");
+              setIsCrearModalOpen(true);
+            }}
+            className="inline-flex h-9 cursor-pointer items-center justify-center rounded-xl border border-emerald-500 bg-transparent px-3.5 text-xs font-bold tracking-wide text-emerald-600 transition-colors hover:bg-emerald-500/10 dark:text-emerald-400"
           >
-            Todos
+            + Ingreso
           </button>
           <button
-            onClick={() => setFilterMovimiento("ingreso")}
-            className={`px-6 py-2 rounded-xl text-xs font-black uppercase transition-all border ${filterMovimiento === "ingreso" ? "bg-celeste-kore/10 text-celeste-kore border-celeste-kore/30 shadow-sm" : "border-transparent text-slate-400 dark:text-gray-500 hover:text-slate-800 dark:hover:text-gray-300"}`}
+            type="button"
+            onClick={() => {
+              setModalTipo("gasto");
+              setIsCrearModalOpen(true);
+            }}
+            className="inline-flex h-9 cursor-pointer items-center justify-center rounded-xl border border-primary bg-transparent px-3.5 text-xs font-bold tracking-wide text-primary transition-colors hover:bg-primary/10"
           >
-            Ingreso
-          </button>
-          <button
-            onClick={() => setFilterMovimiento("egreso")}
-            className={`px-6 py-2 rounded-xl text-xs font-black uppercase transition-all border ${filterMovimiento === "egreso" ? "bg-celeste-kore/10 text-celeste-kore border-celeste-kore/30 shadow-sm" : "border-transparent text-slate-400 dark:text-gray-500 hover:text-slate-800 dark:hover:text-gray-300"}`}
-          >
-            Egreso
+            + Egreso
           </button>
         </div>
       </div>
 
       {/* Cards List Container */}
-      <div className="bg-white dark:bg-[#161618] p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-[#2A2A2E] w-full">
+      <div className="bg-white dark:bg-zinc-900 p-4 sm:p-5 rounded-2xl border border-border dark:border-zinc-700 w-full">
         <div className="flex flex-col gap-3.5 w-full">
         {isLoading ? (
           Array.from({ length: 5 }).map((_, i) => (
@@ -628,7 +659,7 @@ export function FinanzasDashboard() {
         )}
 
         {/* Pagination Footer */}
-        <div className="flex flex-row items-center justify-between p-4 bg-white dark:bg-[#161618] rounded-2xl border border-slate-200 dark:border-[#2A2A2E] gap-4 shadow-sm w-full">
+        <div className="flex flex-row items-center justify-between p-4 bg-white dark:bg-zinc-900 rounded-2xl border border-border dark:border-zinc-700 gap-4 shadow-sm w-full">
           <div className="flex items-center gap-3 text-sm text-slate-500 dark:text-gray-400">
             <Select 
               value={String(itemsPerPage)} 
@@ -672,12 +703,13 @@ export function FinanzasDashboard() {
         </div>
       </div>
       </div>
+        </TabsContent>
 
       <CrearGastoModal 
         isOpen={isCrearModalOpen} 
         onClose={() => setIsCrearModalOpen(false)} 
         tipo={modalTipo}
       />
-    </div>
+    </Tabs>
   );
 }

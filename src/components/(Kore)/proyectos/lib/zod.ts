@@ -19,40 +19,99 @@ export const deduccionItemSchema = z.object({
 
 export type DeduccionItem = z.infer<typeof deduccionItemSchema>;
 
-export const ESTADOS_PROYECTO = ["En progreso", "Activo", "En pausa"] as const;
+export const ESTADOS_PROYECTO = [
+  "En curso",
+  "En revisión",
+  "En pausa",
+  "Finalizado",
+] as const;
 export type EstadoProyecto = (typeof ESTADOS_PROYECTO)[number];
 
 export function normalizeEstadoProyecto(raw: string | null | undefined): EstadoProyecto {
   const value = (raw ?? "").trim().toLowerCase();
-  if (value === "activo" || value === "finalizados" || value === "finalizado") return "Activo";
-  if (value === "en pausa" || value === "enpausa") return "En pausa";
-  return "En progreso";
+  if (
+    value === "finalizado" ||
+    value === "finalizados" ||
+    value === "activo" ||
+    value === "completado"
+  ) {
+    return "Finalizado";
+  }
+  if (value === "en pausa" || value === "enpausa" || value === "pausado") {
+    return "En pausa";
+  }
+  if (
+    value === "en revisión" ||
+    value === "en revision" ||
+    value === "revisión" ||
+    value === "revision"
+  ) {
+    return "En revisión";
+  }
+  return "En curso";
 }
 
-export const proyectoSchema = z.object({
-  nombre: z.string().min(1, "El nombre del proyecto es requerido"),
-  // Cliente
-  cliente_nombre: z.string().optional(),
-  cliente_nit: z.string().optional(),
-  cliente_telefono: z.string().optional(),
-  cliente_correo: z.string().email("Correo inválido").optional().or(z.literal("")),
-  // Proyecto
-  fecha_entrega: z.string().optional().or(z.literal("")),
-  precio: z.preprocess(
-    (val) => (val === "" || val === null || val === undefined || (typeof val === "number" && Number.isNaN(val)) ? 0 : val),
-    z.coerce.number().min(0, "El precio no puede ser negativo")
-  ),
-  monto_mensual_fijo: z.preprocess(
-    (val) => (val === "" || val === null || val === undefined || (typeof val === "number" && Number.isNaN(val)) ? 0 : val),
-    z.coerce.number().min(0, "El monto de mantenimiento no puede ser negativo").optional()
-  ),
-  mantenimiento_fecha_cobro: z.string().optional().or(z.literal("")),
-  estado: z.string().default("En progreso"),
-  // Vendedor (usuario registrado que lleva la comisión principal) - Opcional, pero lo mantenemos para backward compat si se necesita o lo usamos de primer vendedor
-  vendedor_id: z.string().optional().or(z.literal("")).default(""),
-  // Deducciones: lista dinámica
-  deducciones: z.array(deduccionItemSchema).default([]),
-});
+export const proyectoSchema = z
+  .object({
+    nombre: z.string().min(1, "El nombre del proyecto es requerido"),
+    descripcion: z
+      .string()
+      .max(500, "Máximo 500 caracteres")
+      .optional()
+      .or(z.literal("")),
+    // Cliente
+    cliente_nombre: z.string().optional(),
+    cliente_nit: z.string().optional(),
+    cliente_telefono: z.string().optional(),
+    cliente_correo: z.string().email("Correo inválido").optional().or(z.literal("")),
+    // Proyecto
+    fecha_inicio: z.string().optional().or(z.literal("")),
+    fecha_entrega: z.string().optional().or(z.literal("")),
+    precio: z.preprocess(
+      (val) =>
+        val === "" ||
+        val === null ||
+        val === undefined ||
+        (typeof val === "number" && Number.isNaN(val))
+          ? 0
+          : val,
+      z.coerce.number().min(0, "El precio no puede ser negativo"),
+    ),
+    monto_mensual_fijo: z.preprocess(
+      (val) =>
+        val === "" ||
+        val === null ||
+        val === undefined ||
+        (typeof val === "number" && Number.isNaN(val))
+          ? 0
+          : val,
+      z.coerce
+        .number()
+        .min(0, "El monto de mantenimiento no puede ser negativo")
+        .optional(),
+    ),
+    mantenimiento_fecha_cobro: z.string().optional().or(z.literal("")),
+    estado: z.string().default("En curso"),
+    // Vendedor (usuario registrado que lleva la comisión principal) - Opcional, pero lo mantenemos para backward compat si se necesita o lo usamos de primer vendedor
+    vendedor_id: z.string().optional().or(z.literal("")).default(""),
+    // Deducciones: lista dinámica
+    deducciones: z.array(deduccionItemSchema).default([]),
+  })
+  .superRefine((data, ctx) => {
+    const start = data.fecha_inicio?.trim().split("T")[0] ?? "";
+    const end = data.fecha_entrega?.trim().split("T")[0] ?? "";
+    if (
+      /^\d{4}-\d{2}-\d{2}$/.test(start) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(end) &&
+      end < start
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["fecha_entrega"],
+        message: "La fecha de entrega no puede ser anterior a la fecha de inicio",
+      });
+    }
+  });
 
 export type ProyectoFormValues = z.infer<typeof proyectoSchema>;
 
@@ -99,8 +158,10 @@ export interface MantenimientoRecord {
 export interface Proyecto {
   id: string;
   nombre: string;
+  descripcion?: string | null;
   valor: number;
   precio: number;
+  fecha_inicio?: string | null;
   fecha_entrega?: string | null;
   estado: string;
   activo: boolean;

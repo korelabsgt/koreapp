@@ -1,471 +1,650 @@
 "use client";
 
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import { useState } from "react";
+import Link from "next/link";
+import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import {
+  AlertCircle,
+  Bell,
+  CalendarClock,
+  ChevronRight,
+  Clock,
+  FolderKanban as FolderIcon,
+  Receipt as ReceiptIcon,
+  TrendingUp as TrendingIcon,
+  Wallet,
+} from "lucide-react";
+import type { IconNode } from "lucide";
 import {
   Banknote,
   Calendar,
   CalendarDays,
   ChartBar,
+  CheckSquare,
   ClipboardList,
+  Clock as ClockNode,
+  DollarSign,
+  FileSpreadsheet,
   FolderKanban,
+  GitBranch,
+  Inbox,
   ListChecks,
-  Network,
+  Receipt,
+  TrendingUp,
+  User,
   UserRoundCheck,
   Users,
 } from "lucide";
 
 import { useUserContext } from "@/components/(base)/providers/UserProvider";
-import { BentoCard, BentoGrid } from "@/components/ui/bento-grid";
-import { Marquee } from "@/components/ui/marquee";
+import { MorphHoverIcon } from "@/components/ui/morph-hover-icon";
+import { Skeleton } from "@/components/ui/skeleton";
+import { MODULE_LABELS, formatCurrency } from "@/lib/bms/types";
 import { cn } from "@/lib/utils";
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
+import { getDashboardSummary } from "./bms-actions";
 
-type LucideIcon = typeof FolderKanban;
+type ModuleFeature = {
+  label: string;
+  iconFrom: IconNode;
+  iconTo: IconNode;
+};
 
-type Module = {
+type ModuleConfig = {
   id: string;
   title: string;
   subtitle: string;
   desc: string;
-  icon: LucideIcon;
-  iconActive: LucideIcon;
+  badge: string;
+  cta: string;
+  icon: IconNode;
+  iconActive: IconNode;
   href: string;
-  className: string;
-  featured?: boolean;
-  background: ReactNode;
-  iconPlacement?: "header" | "content-right" | "content-right-large";
+  features: ModuleFeature[];
   allowedRoles?: string[];
   requiresAdmin?: boolean;
 };
 
-const PROJECT_SNIPPETS = [
-  { name: "En progreso", body: "Trabajo en curso" },
-  { name: "Activo", body: "En ejecución" },
-  { name: "En pausa", body: "Suspendido temporalmente" },
-];
-
-const CLIENT_SNIPPETS = [
-  { name: "Contacto principal", meta: "Actualizado hoy" },
-  { name: "Empresa asociada", meta: "3 proyectos activos" },
-];
-
-const FINANCE_BARS = [38, 62, 48, 74, 55, 68, 42];
-
-const ORG_TASK_LABELS = [
-  "Entregables del sprint",
-  "Asignaciones pendientes",
-  "Revisión con el equipo",
-] as const;
-
-const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-
-function OrgPreview() {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const [checkedCount, setCheckedCount] = useState(0);
-  const [paused, setPaused] = useState(false);
-
-  useEffect(() => {
-    const card = rootRef.current?.closest("button");
-    if (!card) return;
-
-    const onEnter = () => setPaused(true);
-    const onLeave = () => setPaused(false);
-
-    card.addEventListener("mouseenter", onEnter);
-    card.addEventListener("mouseleave", onLeave);
-
-    return () => {
-      card.removeEventListener("mouseenter", onEnter);
-      card.removeEventListener("mouseleave", onLeave);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (paused) return;
-
-    const intervalId = window.setInterval(() => {
-      setCheckedCount((prev) =>
-        prev >= ORG_TASK_LABELS.length ? 0 : prev + 1,
-      );
-    }, 1500);
-
-    return () => window.clearInterval(intervalId);
-  }, [paused]);
-
-  const pending = ORG_TASK_LABELS.length - checkedCount;
-
-  return (
-    <div
-      ref={rootRef}
-      className="flex h-full w-full items-start justify-start px-3 pt-2"
-    >
-      <div className="w-full max-w-[12.5rem] origin-top-left scale-[0.92] rounded-lg border border-zinc-400 bg-zinc-300 p-2.5 transition-transform duration-300 group-hover:scale-100 dark:border-zinc-600 dark:bg-zinc-800">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-[10px] font-bold text-zinc-900 dark:text-zinc-100">
-            Tareas del equipo
-          </p>
-          <span className="shrink-0 rounded-full bg-celeste-kore/15 px-1.5 py-0.5 text-[8px] font-bold tabular-nums text-celeste-kore transition-all duration-300">
-            {pending} pend.
-          </span>
-        </div>
-        <ul className="space-y-1">
-          {ORG_TASK_LABELS.map((label, idx) => {
-            const done = idx < checkedCount;
-            const isNext =
-              idx === checkedCount && checkedCount < ORG_TASK_LABELS.length;
-
-            return (
-              <li
-                key={label}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-sm px-0.5 transition-colors duration-300",
-                  isNext && "bg-celeste-kore/10",
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex size-3.5 shrink-0 items-center justify-center rounded border text-[8px] font-bold leading-none transition-all duration-300",
-                    done
-                      ? "scale-100 border-celeste-kore bg-celeste-kore text-white"
-                      : "scale-95 border-zinc-400 bg-zinc-200 text-transparent dark:border-zinc-500 dark:bg-zinc-700",
-                    isNext && "border-celeste-kore/60",
-                  )}
-                >
-                  {done ? "✓" : ""}
-                </span>
-                <span
-                  className={cn(
-                    "truncate text-[9px] font-medium transition-all duration-300",
-                    done
-                      ? "text-zinc-500 line-through dark:text-zinc-400"
-                      : "text-zinc-800 dark:text-zinc-200",
-                  )}
-                >
-                  {label}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
-function CalendarPreview() {
-  const today = new Date();
-  const monthLabel = format(today, "MMMM yyyy", { locale: es });
-  const year = today.getFullYear();
-  const month = today.getMonth();
-  const firstDay = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const todayDate = today.getDate();
-
-  const cells: Array<{ day: number | null; isToday: boolean }> = [];
-  for (let i = 0; i < firstDay; i++) cells.push({ day: null, isToday: false });
-  for (let day = 1; day <= daysInMonth; day++) {
-    cells.push({ day, isToday: day === todayDate });
-  }
-
-  return (
-    <div className="flex h-full w-full items-start justify-start px-3 pt-2">
-      <div className="w-[10.5rem] origin-top-left scale-[0.92] rounded-lg border border-zinc-400 bg-zinc-300 p-2.5 transition-transform duration-300 group-hover:scale-100 dark:border-zinc-600 dark:bg-zinc-800">
-        <p className="mb-2 text-center text-[11px] font-bold capitalize text-zinc-900 dark:text-zinc-100">
-          {monthLabel}
-        </p>
-        <div className="grid grid-cols-7 gap-0.5 text-center text-[8px] font-semibold text-zinc-400">
-          {WEEKDAYS.map((day) => (
-            <span key={day}>{day}</span>
-          ))}
-        </div>
-        <div className="mt-1 grid grid-cols-7 gap-0.5 text-center text-[9px]">
-          {cells.map((cell, idx) => (
-            <span
-              key={idx}
-              className={cn(
-                "flex h-5 items-center justify-center rounded-sm",
-                cell.day === null && "invisible",
-                cell.isToday &&
-                  "bg-celeste-kore font-bold text-white dark:text-white",
-                !cell.isToday && cell.day !== null && "text-zinc-700 dark:text-zinc-300",
-              )}
-            >
-              {cell.day}
-            </span>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const MODULES: Module[] = [
+const MODULES: ModuleConfig[] = [
   {
     id: "proyectos",
     title: "Proyectos",
     subtitle: "Gestión de",
-    desc: "Administración, control financiero y seguimiento del estado de los proyectos.",
+    desc: "Fichas, hitos con avance automático, adjuntos y seguimiento de entrega.",
+    badge: "Operación y entregables",
+    cta: "Entrar a Proyectos",
     icon: FolderKanban,
     iconActive: ClipboardList,
     href: "/kore/proyectos",
-    className: "md:col-start-1 md:row-span-2 md:row-start-1",
-    featured: true,
-    allowedRoles: ["super", "admin", "proyectos"],
-    background: (
-      <div className="flex h-full w-full items-center justify-center px-2">
-        <Marquee pauseOnHover className="w-full [--duration:28s]">
-          {PROJECT_SNIPPETS.map((item, idx) => (
-            <figure
-              key={idx}
-              className={cn(
-                "relative w-32 shrink-0 overflow-hidden rounded-lg border p-3",
-                "border-zinc-400 bg-zinc-300 dark:border-zinc-600 dark:bg-zinc-800",
-              )}
-            >
-              <figcaption className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                {item.name}
-              </figcaption>
-              <blockquote className="mt-0.5 text-[10px] text-zinc-500 dark:text-zinc-400">
-                {item.body}
-              </blockquote>
-            </figure>
-          ))}
-        </Marquee>
-      </div>
-    ),
-  },
-  {
-    id: "organizacion",
-    title: "Organización",
-    subtitle: "Grupo y",
-    desc: "Organización de grupo, tareas, asignaciones y seguimiento del equipo.",
-    icon: Network,
-    iconActive: ListChecks,
-    href: "/kore/organizacion",
-    className: "md:col-start-2 md:col-span-2 md:row-start-1",
-    iconPlacement: "content-right-large",
-    allowedRoles: ["super", "admin", "proyectos"],
-    background: <OrgPreview />,
+    allowedRoles: ["super", "admin", "proyectos", "member"],
+    features: [
+      { label: "Hitos y entregables", iconFrom: CheckSquare, iconTo: ListChecks },
+      { label: "Archivos y enlaces", iconFrom: FolderKanban, iconTo: ClipboardList },
+      { label: "Control financiero", iconFrom: DollarSign, iconTo: TrendingUp },
+    ],
   },
   {
     id: "clientes",
     title: "Clientes",
-    subtitle: "Gestión de",
-    desc: "Administración de clientes y contactos de la empresa.",
+    subtitle: "CRM de",
+    desc: "Directorio comercial con razón social, NIT, contacto y notas.",
+    badge: "CRM comercial",
+    cta: "Entrar a Clientes",
     icon: Users,
     iconActive: UserRoundCheck,
     href: "/kore/clientes",
-    className: "",
-    iconPlacement: "content-right",
-    allowedRoles: ["super", "admin", "proyectos"],
-    background: (
-      <div className="flex h-full w-full items-center justify-center gap-2 px-3">
-        {CLIENT_SNIPPETS.map((item, idx) => (
-          <div
-            key={idx}
-            className="w-full max-w-[9.5rem] rounded-lg border border-zinc-400 bg-zinc-300 px-2.5 py-2 dark:border-zinc-600 dark:bg-zinc-800"
-          >
-            <p className="truncate text-[11px] font-semibold text-zinc-900 dark:text-zinc-100">
-              {item.name}
-            </p>
-            <p className="truncate text-[9px] text-zinc-500 dark:text-zinc-400">
-              {item.meta}
-            </p>
-          </div>
-        ))}
-      </div>
-    ),
+    allowedRoles: ["super", "admin", "proyectos", "member"],
+    features: [
+      { label: "Directorio de clientes", iconFrom: Users, iconTo: UserRoundCheck },
+      { label: "Contactos principales", iconFrom: User, iconTo: UserRoundCheck },
+      { label: "Proyectos asociados", iconFrom: FolderKanban, iconTo: ClipboardList },
+    ],
+  },
+  {
+    id: "pipeline",
+    title: "Pipeline",
+    subtitle: "Tablero de",
+    desc: "Oportunidades desde prospecto hasta propuesta enviada, negociación y cierre.",
+    badge: "Ventas y cierre",
+    cta: "Entrar a Pipeline",
+    icon: GitBranch,
+    iconActive: TrendingUp,
+    href: "/kore/pipeline",
+    allowedRoles: ["super", "admin", "proyectos", "member"],
+    features: [
+      { label: "Tablero de 5 etapas", iconFrom: GitBranch, iconTo: CheckSquare },
+      { label: "Montos estimados", iconFrom: DollarSign, iconTo: TrendingUp },
+      { label: "Responsable comercial", iconFrom: User, iconTo: UserRoundCheck },
+    ],
+  },
+  {
+    id: "cotizaciones",
+    title: "Cotizaciones",
+    subtitle: "Módulo de",
+    desc: "Propuestas con ítems dinámicos, PDF descargable y conversión en un clic.",
+    badge: "Propuestas y PDF",
+    cta: "Entrar a Cotizaciones",
+    icon: FileSpreadsheet,
+    iconActive: ClipboardList,
+    href: "/kore/cotizaciones",
+    allowedRoles: ["super", "admin", "proyectos", "member"],
+    features: [
+      { label: "Ítems y descuentos", iconFrom: ListChecks, iconTo: CheckSquare },
+      { label: "PDF con tu marca", iconFrom: FileSpreadsheet, iconTo: ClipboardList },
+      { label: "Convertir a proyecto", iconFrom: TrendingUp, iconTo: FolderKanban },
+    ],
+  },
+  {
+    id: "finanzas",
+    title: "Cobros y Finanzas",
+    subtitle: "Módulo de",
+    desc: "Plan de pagos, vencimientos, comprobantes y flujo de caja.",
+    badge: "Cuentas por cobrar",
+    cta: "Entrar a Cobros",
+    icon: Banknote,
+    iconActive: ChartBar,
+    href: "/kore/finanzas",
+    allowedRoles: ["super", "admin", "finanzas"],
+    features: [
+      { label: "Plan de pagos 50/50", iconFrom: DollarSign, iconTo: Banknote },
+      { label: "Comprobantes en Storage", iconFrom: Receipt, iconTo: Banknote },
+      { label: "Flujo de caja", iconFrom: ChartBar, iconTo: TrendingUp },
+    ],
+  },
+  {
+    id: "gastos",
+    title: "Gastos",
+    subtitle: "Control de",
+    desc: "Facturas, categorías, deducibles y rentabilidad por proyecto.",
+    badge: "Egresos y facturas",
+    cta: "Entrar a Gastos",
+    icon: Receipt,
+    iconActive: Banknote,
+    href: "/kore/gastos",
+    allowedRoles: ["super", "admin", "finanzas"],
+    features: [
+      { label: "Facturas y recibos", iconFrom: Receipt, iconTo: ClipboardList },
+      { label: "Control deducible", iconFrom: CheckSquare, iconTo: ListChecks },
+      { label: "Rentabilidad por proyecto", iconFrom: TrendingUp, iconTo: ChartBar },
+    ],
+  },
+  {
+    id: "inbox",
+    title: "Bandeja",
+    subtitle: "Alertas y",
+    desc: "Historial permanente de notificaciones por módulo y preferencias push.",
+    badge: "Notificaciones",
+    cta: "Entrar a Bandeja",
+    icon: Inbox,
+    iconActive: CalendarDays,
+    href: "/kore/inbox",
+    features: [
+      { label: "Historial persistente", iconFrom: Inbox, iconTo: ClipboardList },
+      { label: "Filtros por módulo", iconFrom: ListChecks, iconTo: CheckSquare },
+      { label: "Web Push configurable", iconFrom: ClockNode, iconTo: CalendarDays },
+    ],
   },
   {
     id: "calendario",
     title: "Calendario",
     subtitle: "Módulo de",
     desc: "Agenda, fechas clave y seguimiento de actividades del equipo.",
+    badge: "Agenda y fechas",
+    cta: "Entrar a Calendario",
     icon: Calendar,
     iconActive: CalendarDays,
     href: "/kore/calendario",
-    className: "md:col-start-3 md:row-start-2",
-    allowedRoles: ["super", "admin", "proyectos", "finanzas"],
-    background: <CalendarPreview />,
-  },
-  {
-    id: "finanzas",
-    title: "Finanzas",
-    subtitle: "Módulo de",
-    desc: "Administración de gastos, métricas y control de flujo de caja.",
-    icon: Banknote,
-    iconActive: ChartBar,
-    href: "/kore/finanzas",
-    className: "md:col-start-2 md:row-start-2",
-    allowedRoles: ["super", "admin", "finanzas"],
-    background: (
-      <div className="flex h-full w-full items-end justify-center gap-1.5 px-6 pb-2">
-        {FINANCE_BARS.map((height, idx) => (
-          <div
-            key={idx}
-            className="w-4 rounded-t-sm bg-zinc-500 dark:bg-zinc-500"
-            style={{ height: `${height}%`, maxHeight: "4.5rem" }}
-          />
-        ))}
-      </div>
-    ),
+    allowedRoles: ["super", "admin", "proyectos", "finanzas", "member"],
+    features: [
+      { label: "Agenda del equipo", iconFrom: Calendar, iconTo: CalendarDays },
+      { label: "Fechas clave y entregas", iconFrom: ClockNode, iconTo: CalendarDays },
+      { label: "Seguimiento diario", iconFrom: ClipboardList, iconTo: CheckSquare },
+    ],
   },
 ];
 
-function getModuleLayout(
-  mod: Module,
-  visibleIds: Set<string>,
-): string {
-  const hasCalendario = visibleIds.has("calendario");
-  const hasFinanzas = visibleIds.has("finanzas");
+function DashboardModuleCardDesktop({
+  mod,
+  hovered,
+  onHoverChange,
+  onNavigate,
+}: {
+  mod: ModuleConfig;
+  hovered: boolean;
+  onHoverChange: (active: boolean) => void;
+  onNavigate: (href: string) => void;
+}) {
+  return (
+    <article
+      id={`${mod.id}-card`}
+      role="link"
+      tabIndex={0}
+      onClick={() => onNavigate(mod.href)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onNavigate(mod.href);
+        }
+      }}
+      onMouseEnter={() => onHoverChange(true)}
+      onMouseLeave={() => onHoverChange(false)}
+      onFocus={() => onHoverChange(true)}
+      onBlur={() => onHoverChange(false)}
+      className="group flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-3xl border border-primary/25 bg-white p-0 shadow-lg ring-1 ring-primary/15 transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl dark:bg-zinc-900"
+    >
+      <div className="bg-primary py-2 text-center text-[10px] font-black uppercase tracking-widest text-primary-foreground">
+        {mod.badge}
+      </div>
 
-  if (mod.id === "proyectos") {
-    return "md:col-start-1 md:row-span-2 md:row-start-1";
-  }
-  if (mod.id === "organizacion") {
-    if (hasCalendario && hasFinanzas) {
-      return "md:col-start-2 md:col-span-2 md:row-start-1";
-    }
-    return "md:col-start-2 md:row-start-1";
-  }
-  if (mod.id === "clientes") {
-    return "md:col-start-2 md:row-start-1";
-  }
-  if (mod.id === "finanzas") {
-    if (hasCalendario) return "md:col-start-2 md:row-start-2";
-    return "md:col-start-2 md:col-span-2 md:row-start-2";
-  }
-  if (mod.id === "calendario") {
-    if (hasFinanzas) return "md:col-start-3 md:row-start-2";
-    return "md:col-start-2 md:col-span-2 md:row-start-2";
-  }
-  return mod.className;
+      <div className="flex h-full flex-col px-5 py-6">
+        <div className="mb-5 flex flex-col gap-3">
+          <div className="flex items-center gap-4">
+            <div
+              className={cn(
+                "flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary/10 transition-transform duration-300 group-hover:scale-110",
+                hovered && "scale-110",
+              )}
+            >
+              <MorphHoverIcon
+                from={mod.icon}
+                to={mod.iconActive}
+                hovered={hovered}
+                size={32}
+                color="var(--primary)"
+                spring="snappy"
+              />
+            </div>
+            <h2 className="min-w-0 text-xl font-black leading-[1.08] text-foreground">
+              {mod.subtitle}
+              <br />
+              <span className="text-primary">{mod.title}</span>
+            </h2>
+          </div>
+          <p className="text-xs font-medium leading-snug text-muted-foreground">
+            {mod.desc}
+          </p>
+        </div>
+
+        <div
+          className="pointer-events-none mb-5 w-full rounded-xl bg-primary py-2.5 text-center text-xs font-bold text-primary-foreground shadow-sm transition-opacity duration-300 group-hover:opacity-95"
+          aria-hidden
+        >
+          {mod.cta}
+        </div>
+
+        <ul className="mt-auto w-full space-y-2.5">
+          {mod.features.map((feature) => (
+            <li
+              key={feature.label}
+              className="flex items-center gap-2.5 text-xs font-medium text-muted-foreground"
+            >
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center text-primary">
+                <MorphHoverIcon
+                  from={feature.iconFrom}
+                  to={feature.iconTo}
+                  hovered={hovered}
+                  size={15}
+                  color="var(--primary)"
+                  spring="snappy"
+                />
+              </span>
+              {feature.label}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </article>
+  );
 }
 
-function getBentoGridClass(visibleIds: Set<string>): string {
-  const hasSplitBottom =
-    visibleIds.has("calendario") && visibleIds.has("finanzas");
+function DashboardModuleCardMobile({
+  mod,
+  onNavigate,
+}: {
+  mod: ModuleConfig;
+  onNavigate: (href: string) => void;
+}) {
+  return (
+    <article
+      id={`${mod.id}-card-mobile`}
+      role="link"
+      tabIndex={0}
+      onClick={() => onNavigate(mod.href)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onNavigate(mod.href);
+        }
+      }}
+      className="flex cursor-pointer items-center gap-4 rounded-2xl border border-primary/25 bg-white p-4 shadow-md transition-all active:scale-[0.98] dark:bg-zinc-900"
+    >
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/15">
+        <MorphHoverIcon
+          from={mod.icon}
+          to={mod.iconActive}
+          size={24}
+          color="var(--primary)"
+          spring="snappy"
+        />
+      </div>
 
-  if (hasSplitBottom) {
-    return "md:grid-cols-[minmax(0,9fr)_minmax(0,5.5fr)_minmax(0,5.5fr)] md:grid-rows-[auto_auto]";
-  }
-  if (visibleIds.size >= 3) {
-    return "md:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] md:grid-rows-[auto_auto]";
-  }
-  return "md:grid-cols-3";
+      <div className="min-w-0 flex-1">
+        <h2 className="text-base font-bold leading-tight text-foreground">
+          {mod.title}
+        </h2>
+        <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">
+          {mod.desc}
+        </p>
+      </div>
+
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/80 bg-secondary/40 text-muted-foreground">
+        <ChevronRight className="size-4" />
+      </div>
+    </article>
+  );
 }
 
 export function Dashboard() {
-  const { effectiveRole } = useUserContext();
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
+  const { effectiveRole, organization } = useUserContext();
+  const [hoveredCard, setHoveredCard] = useState<string | null>(null);
   const router = useRouter();
 
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
+  const { data: summary, isLoading: loadingSummary } = useQuery({
+    queryKey: ["bms-dashboard-summary", organization?.id],
+    queryFn: () => getDashboardSummary(),
+  });
 
+  const currency = summary?.currency || organization?.currency || "GTQ";
   const isSuperOrAdmin = ["super", "admin"].includes(effectiveRole);
+  const roleLoaded = effectiveRole !== "authenticated";
 
   const visibleModules = MODULES.filter((mod) => {
+    if (!roleLoaded) return true;
     if (mod.requiresAdmin && !isSuperOrAdmin) return false;
     if (mod.allowedRoles && !mod.allowedRoles.includes(effectiveRole))
       return false;
     return true;
   });
 
-  const handleCardClick = (id: string, href: string) => {
-    if (isMobile) {
-      if (activeId === id) {
-        router.push(href);
-      } else {
-        setActiveId(id);
-      }
-    } else {
-      router.push(href);
-    }
-  };
-
-  const renderCardsGrid = () => {
-    const sortedModules = isMobile
-      ? [...visibleModules].sort((a, b) => {
-          const order = [
-            "proyectos",
-            "clientes",
-            "organizacion",
-            "finanzas",
-            "calendario",
-          ];
-          return order.indexOf(a.id) - order.indexOf(b.id);
-        })
-      : visibleModules;
-
-    const visibleIds = new Set(sortedModules.map((mod) => mod.id));
-    const hasLeftStack =
-      !isMobile &&
-      visibleIds.has("proyectos") &&
-      visibleIds.has("clientes");
-    const proyectosMod = sortedModules.find((mod) => mod.id === "proyectos");
-    const clientesMod = sortedModules.find((mod) => mod.id === "clientes");
-
-    const renderCard = (
-      mod: Module,
-      className: string,
-      options?: { fillContainer?: boolean },
-    ) => (
-      <BentoCard
-        key={mod.id}
-        id={`${mod.id}-card`}
-        name={mod.title}
-        subtitle={mod.subtitle}
-        description={mod.desc}
-        icon={mod.icon}
-        iconActive={mod.iconActive}
-        background={mod.background}
-        featured={mod.featured}
-        fillContainer={options?.fillContainer}
-        iconPlacement={mod.iconPlacement}
-        className={cn("h-full", className)}
-        isActive={isMobile && activeId === mod.id}
-        isHovered={hoveredId === mod.id}
-        onMouseEnter={() => setHoveredId(mod.id)}
-        onMouseLeave={() => setHoveredId(null)}
-        onFocus={() => setHoveredId(mod.id)}
-        onBlur={() => setHoveredId(null)}
-        onClick={() => handleCardClick(mod.id, mod.href)}
-      />
-    );
-
-    return (
-      <BentoGrid className={getBentoGridClass(visibleIds)}>
-        {hasLeftStack && proyectosMod && clientesMod ? (
-          <div className="md:col-start-1 md:row-span-2 md:row-start-1 md:grid md:h-full md:min-h-0 md:grid-rows-[3fr_2fr] md:gap-5">
-            {renderCard(proyectosMod, "h-full min-h-0", { fillContainer: true })}
-            {renderCard(clientesMod, "h-full min-h-0", { fillContainer: true })}
-          </div>
-        ) : null}
-        {sortedModules
-          .filter(
-            (mod) =>
-              !hasLeftStack || !["proyectos", "clientes"].includes(mod.id),
-          )
-          .map((mod) =>
-            renderCard(mod, getModuleLayout(mod, visibleIds)),
-          )}
-      </BentoGrid>
-    );
-  };
-
   return (
-    <div className="relative flex w-full flex-1 flex-col px-4 pb-4 md:justify-center md:px-8 md:pb-0 lg:px-12">
-      <div className="mx-auto w-full max-w-[90vw] xl:max-w-7xl">
-        {renderCardsGrid()}
+    <div className="relative flex w-full flex-1 flex-col gap-6 px-3 py-5 md:px-8 lg:px-10">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        {/* Encabezado */}
+        <header className="space-y-1">
+          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">
+            Business Management Suite
+          </p>
+          <h1 className="text-2xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
+            Panel de <span className="text-primary">{organization?.name || "kore"}</span>
+          </h1>
+        </header>
+
+        {/* 3 Tarjetas KPI Principales estilo Origin UI */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+            <div className="h-1 w-full bg-emerald-500" aria-hidden />
+            <div className="flex items-start justify-between p-5">
+              <div className="space-y-1">
+                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground">
+                  Cobrado del mes
+                </p>
+                {loadingSummary ? (
+                  <Skeleton className="mt-2 h-8 w-36" />
+                ) : (
+                  <p className="text-2xl font-black tabular-nums text-emerald-500">
+                    {formatCurrency(summary?.cobradoMes || 0, currency)}
+                  </p>
+                )}
+              </div>
+              <div className="flex size-10 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-500">
+                <Wallet className="size-5" />
+              </div>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+            <div className="h-1 w-full bg-amber-500" aria-hidden />
+            <div className="flex items-start justify-between p-5">
+              <div className="space-y-1">
+                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground">
+                  Por cobrar
+                </p>
+                {loadingSummary ? (
+                  <Skeleton className="mt-2 h-8 w-36" />
+                ) : (
+                  <>
+                    <p className="text-2xl font-black tabular-nums text-foreground">
+                      {formatCurrency(summary?.porCobrarTotal || 0, currency)}
+                    </p>
+                    <p className="inline-flex items-center gap-1 text-xs font-bold text-destructive">
+                      <AlertCircle className="size-3.5" />
+                      Vencido: {formatCurrency(summary?.porCobrarVencido || 0, currency)}
+                    </p>
+                  </>
+                )}
+              </div>
+              <div className="flex size-10 items-center justify-center rounded-xl border border-amber-500/25 bg-amber-500/10 text-amber-500">
+                <CalendarClock className="size-5" />
+              </div>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+            <div className="h-1 w-full bg-primary" aria-hidden />
+            <div className="flex items-start justify-between p-5">
+              <div className="space-y-1">
+                <p className="text-[11px] font-black uppercase tracking-widest text-muted-foreground">
+                  Gastos y Utilidad neta del mes
+                </p>
+                {loadingSummary ? (
+                  <Skeleton className="mt-2 h-8 w-36" />
+                ) : (
+                  <>
+                    <p className="text-2xl font-black tabular-nums text-primary">
+                      {formatCurrency(summary?.utilidadNetaMes || 0, currency)}
+                    </p>
+                    <p className="text-xs font-semibold text-muted-foreground">
+                      Gastos: {formatCurrency(summary?.gastosMes || 0, currency)}
+                    </p>
+                  </>
+                )}
+              </div>
+              <div className="flex size-10 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary">
+                <TrendingIcon className="size-5" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Resumen Operativo Compacto */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {/* Próximos cobros y entregables */}
+          <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+            <div className="flex items-center justify-between border-b border-border px-5 py-3 dark:border-zinc-800">
+              <span className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-foreground">
+                <Clock className="size-4 text-primary" />
+                Próximos cobros y entregables
+              </span>
+              <Link href="/kore/finanzas" className="text-[11px] font-bold text-primary hover:underline">
+                Ver todo
+              </Link>
+            </div>
+            <div className="divide-y divide-border/60 px-5 dark:divide-zinc-800">
+              {(summary?.proximosCobros || []).slice(0, 3).map((c) => (
+                <div key={c.id} className="flex items-center justify-between py-2.5 text-xs">
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-foreground">{c.concept}</p>
+                    <p className="truncate text-[11px] text-muted-foreground">
+                      {c.proyecto_nombre} · Vence {c.due_date}
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "shrink-0 font-black tabular-nums",
+                      c.status === "Vencido" ? "text-destructive" : "text-foreground",
+                    )}
+                  >
+                    {formatCurrency(c.amount, currency)}
+                  </span>
+                </div>
+              ))}
+              {(summary?.proximosEntregables || []).slice(0, 3).map((m) => (
+                <Link
+                  key={m.id}
+                  href={`/kore/proyectos/ver/${m.proyecto_id}`}
+                  className="flex items-center justify-between py-2.5 text-xs hover:text-primary"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-foreground">{m.title}</p>
+                    <p className="truncate text-[11px] text-muted-foreground">
+                      Hito · {m.proyecto_nombre}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-[10px] font-bold uppercase text-primary">
+                    {m.due_date || m.status}
+                  </span>
+                </Link>
+              ))}
+              {!loadingSummary &&
+              (summary?.proximosCobros?.length || 0) === 0 &&
+              (summary?.proximosEntregables?.length || 0) === 0 ? (
+                <p className="py-6 text-center text-xs text-muted-foreground">
+                  Sin cobros ni entregables pendientes.
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          {/* Proyectos activos, últimos gastos y alertas */}
+          <div className="grid grid-cols-1 gap-4">
+            <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+              <div className="flex items-center justify-between border-b border-border px-5 py-3 dark:border-zinc-800">
+                <span className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-foreground">
+                  <FolderIcon className="size-4 text-primary" />
+                  Proyectos activos
+                </span>
+                <Link href="/kore/proyectos" className="text-[11px] font-bold text-primary hover:underline">
+                  Ver proyectos
+                </Link>
+              </div>
+              <div className="divide-y divide-border/60 px-5 dark:divide-zinc-800">
+                {(summary?.proyectosActivos || []).slice(0, 3).map((p) => (
+                  <Link
+                    key={p.id}
+                    href={`/kore/proyectos/ver/${p.id}`}
+                    className="flex items-center justify-between py-2.5 text-xs hover:text-primary"
+                  >
+                    <span className="truncate font-bold text-foreground">{p.nombre}</span>
+                    <span className="shrink-0 text-[10px] font-bold uppercase text-muted-foreground">
+                      {p.estado}
+                    </span>
+                  </Link>
+                ))}
+                {!loadingSummary && (summary?.proyectosActivos?.length || 0) === 0 ? (
+                  <p className="py-4 text-center text-xs text-muted-foreground">
+                    Sin proyectos activos.
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+                <div className="flex items-center justify-between border-b border-border px-4 py-2.5 dark:border-zinc-800">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider">
+                    <ReceiptIcon className="size-3.5 text-primary" />
+                    Últimos gastos
+                  </span>
+                  <Link href="/kore/gastos" className="text-[10px] font-bold text-primary hover:underline">
+                    Ver
+                  </Link>
+                </div>
+                <div className="divide-y divide-border/60 px-4 dark:divide-zinc-800">
+                  {(summary?.ultimosGastos || []).slice(0, 3).map((g) => (
+                    <div key={g.id} className="flex items-center justify-between py-2 text-[11px]">
+                      <span className="truncate font-semibold text-foreground">{g.descripcion}</span>
+                      <span className="shrink-0 font-bold tabular-nums text-primary">
+                        {formatCurrency(g.monto, currency)}
+                      </span>
+                    </div>
+                  ))}
+                  {!loadingSummary && (summary?.ultimosGastos?.length || 0) === 0 ? (
+                    <p className="py-3 text-center text-[11px] text-muted-foreground">
+                      Sin gastos recientes.
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+                <div className="flex items-center justify-between border-b border-border px-4 py-2.5 dark:border-zinc-800">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider">
+                    <Bell className="size-3.5 text-primary" />
+                    Alertas no leídas
+                  </span>
+                  <Link href="/kore/inbox" className="text-[10px] font-bold text-primary hover:underline">
+                    Bandeja
+                  </Link>
+                </div>
+                <div className="divide-y divide-border/60 px-4 dark:divide-zinc-800">
+                  {(summary?.alertasRecientes || []).slice(0, 3).map((a) => (
+                    <Link
+                      key={a.id}
+                      href={a.action_url || "/kore/inbox"}
+                      className="block py-2 text-[11px] hover:text-primary"
+                    >
+                      <p className="truncate font-bold text-foreground">{a.title}</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {MODULE_LABELS[a.module]}
+                      </p>
+                    </Link>
+                  ))}
+                  {!loadingSummary && (summary?.alertasRecientes?.length || 0) === 0 ? (
+                    <p className="py-3 text-center text-[11px] text-muted-foreground">
+                      Sin alertas pendientes.
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Tarjetas de acceso a módulos */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.35, ease: "easeOut" }}
+          className="flex flex-col gap-3 md:hidden"
+        >
+          {visibleModules.map((mod) => (
+            <DashboardModuleCardMobile
+              key={mod.id}
+              mod={mod}
+              onNavigate={(href) => router.push(href)}
+            />
+          ))}
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.35, ease: "easeOut" }}
+          className="hidden grid-cols-1 gap-6 md:grid md:grid-cols-2 xl:grid-cols-4"
+        >
+          {visibleModules.map((mod) => (
+            <DashboardModuleCardDesktop
+              key={mod.id}
+              mod={mod}
+              hovered={hoveredCard === mod.id}
+              onHoverChange={(active) =>
+                setHoveredCard(active ? mod.id : null)
+              }
+              onNavigate={(href) => router.push(href)}
+            />
+          ))}
+        </motion.div>
       </div>
     </div>
   );

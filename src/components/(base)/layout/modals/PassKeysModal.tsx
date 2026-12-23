@@ -234,7 +234,7 @@ export default function PassKeysModal({ isOpen, onClose, user }: PassKeysModalPr
             <button
               onClick={handleRegisterPasskey}
               disabled={isLoading || passkeyCount >= 3}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:opacity-90 disabled:opacity-50 transition-all cursor-pointer shadow-md"
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary bg-transparent py-3 text-sm font-bold text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
             >
               {isLoading ? (
                 "Configurando..."

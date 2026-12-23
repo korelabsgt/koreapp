@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useAppSettings, useUpdateAppSettings } from "./hooks";
-import { Settings, Shield, Key, Loader2 } from "lucide-react";
+import { ArrowLeft, Settings, Shield, Key, Loader2 } from "lucide-react";
 import LogoKore from "@/components/(Kore)/logo/LogoKore";
 import { Card } from "@/components/ui/card";
 
@@ -58,27 +59,34 @@ const handleAuthChange = (checked: boolean) => {
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto flex flex-col items-center space-y-8 p-4 md:p-6 mt-28 lg:mt-24">
-      {/* LOGO CENTRADO */}
-      <div className="w-full flex justify-center mb-4">
-        <LogoKore scale={0.7} backgroundEffect="none" />
-      </div>
-
-      <div className="flex flex-col gap-1 w-full text-center items-center">
+    <div className="relative mx-auto flex w-full max-w-4xl flex-col gap-2 px-0 pt-2 pb-8 text-foreground sm:gap-5 md:px-6 md:pt-6">
+      <div className="flex w-full flex-col gap-1 px-2 md:px-1">
+        <Link
+          href="/kore/admin"
+          className="inline-flex w-fit items-center gap-1.5 text-xs font-bold text-primary transition-opacity hover:opacity-80"
+        >
+          <ArrowLeft className="size-3.5" />
+          Volver
+        </Link>
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-blue-500/10">
+          <div className="rounded-xl bg-blue-500/10 p-2">
             <Settings className="size-5 text-blue-500" />
           </div>
-          <h1 className="text-3xl font-bold tracking-tighter text-foreground">
+          <h1 className="text-xl font-black uppercase tracking-tight text-foreground sm:text-3xl">
             Configuraciones
           </h1>
         </div>
-        <p className="text-sm text-muted-foreground ml-0.5">
+        <p className="text-xs text-muted-foreground">
           Ajustes generales del sistema y seguridad.
         </p>
       </div>
 
-      <Card className="bg-white border border-border shadow-sm overflow-hidden w-full">
+      {/* LOGO CENTRADO */}
+      <div className="flex w-full justify-center py-1">
+        <LogoKore scale={0.65} backgroundEffect="none" />
+      </div>
+
+      <Card className="bg-white dark:bg-zinc-900 border border-border dark:border-zinc-700 shadow-sm overflow-hidden w-full">
         <div className="p-6 space-y-6">
           <div className="flex items-center justify-between gap-4 p-4 rounded-xl border border-border/50 bg-background hover:bg-accent/50 transition-colors">
             <div className="flex items-center gap-4">
