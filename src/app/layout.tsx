@@ -41,7 +41,9 @@ export const metadata: Metadata = {
     title: "KOREapp",
   },
   icons: {
-    icon: "/kore/logo.png",
+    icon: [
+      { url: "/kore/favicon-rounded.svg", type: "image/svg+xml" },
+    ],
     apple: "/kore/logo.png",
   },
 };

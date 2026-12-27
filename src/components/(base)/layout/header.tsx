@@ -33,13 +33,23 @@ export default function Header() {
         "--app-header-height",
         `${el.offsetHeight}px`,
       );
+      const visible = Math.max(0, Math.round(el.getBoundingClientRect().bottom));
+      document.documentElement.style.setProperty(
+        "--app-header-visible-height",
+        `${visible}px`,
+      );
     };
     sync();
     const observer = new ResizeObserver(sync);
     observer.observe(el);
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync, { passive: true });
     return () => {
       observer.disconnect();
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
       document.documentElement.style.removeProperty("--app-header-height");
+      document.documentElement.style.removeProperty("--app-header-visible-height");
     };
   }, [pathname, isRoot, user]);
 

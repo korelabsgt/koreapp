@@ -73,7 +73,7 @@ const KORE_MODULES: KoreMenuModule[] = [
   {
     id: "comercial",
     title: "Gestión Comercial",
-    desc: "Pipeline, cotizaciones PDF y directorio de clientes.",
+    desc: "Ventas, cotizaciones PDF y directorio de clientes.",
     href: "/kore/comercial",
     from: GitBranch,
     to: TrendingUp,

@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CheckCheck, Inbox } from "lucide-react";
+import { EllipsisVertical, X } from "lucide";
+import { MorphIcon } from "morphicons/react";
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
 import {
@@ -32,8 +34,20 @@ export function ModuleInboxButton({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [showCloseMorph, setShowCloseMorph] = useState(false);
   const queryClient = useQueryClient();
   const router = useRouter();
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const frame = requestAnimationFrame(() => setShowCloseMorph(true));
+    return () => {
+      cancelAnimationFrame(frame);
+      setShowCloseMorph(false);
+    };
+  }, [open]);
 
   const { data: unreadCount = 0 } = useQuery({
     queryKey: ["bms-notifications-unread", module],
@@ -79,7 +93,7 @@ export function ModuleInboxButton({
           aria-label={`Bandeja de ${MODULE_LABELS[module]}`}
           title={`Bandeja de ${MODULE_LABELS[module]}`}
           className={cn(
-            "relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-primary bg-transparent text-primary transition-colors hover:bg-primary/10",
+            "relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-primary bg-white text-primary transition-colors hover:bg-primary/10 dark:bg-black",
             className,
           )}
         >
@@ -93,11 +107,12 @@ export function ModuleInboxButton({
       </SheetTrigger>
       <SheetContent
         side="right"
+        showCloseButton={false}
         className="flex w-full flex-col gap-0 border-l border-border bg-white p-0 dark:border-zinc-800 dark:bg-zinc-900 sm:max-w-md"
       >
         <div className="h-1 w-full bg-primary" aria-hidden />
         <SheetHeader className="border-b border-border px-5 py-4 text-left dark:border-zinc-800">
-          <div className="flex items-start justify-between gap-3 pr-6">
+          <div className="flex items-start justify-between gap-3">
             <div>
               <SheetTitle className="text-sm font-black uppercase tracking-wider text-foreground">
                 Bandeja · {MODULE_LABELS[module]}
@@ -106,6 +121,20 @@ export function ModuleInboxButton({
                 Historial persistente de alertas de este módulo.
               </SheetDescription>
             </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Cerrar bandeja"
+              title="Cerrar bandeja"
+              className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-foreground/80 transition-colors hover:bg-secondary hover:text-foreground"
+            >
+              <MorphIcon
+                icon={showCloseMorph ? X : EllipsisVertical}
+                size={22}
+                strokeWidth={2.25}
+                spring="snappy"
+              />
+            </button>
           </div>
           {unreadCount > 0 ? (
             <button

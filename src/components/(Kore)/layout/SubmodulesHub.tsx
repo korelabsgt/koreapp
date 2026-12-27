@@ -42,7 +42,7 @@ export function SubmodulesHub({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   return (
-    <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-3 pt-4 pb-8 md:px-6 md:pt-6">
+    <div className="relative mx-auto flex w-full max-w-[1680px] flex-1 flex-col gap-4 px-3 pt-4 pb-8 md:px-6 md:pt-6">
       <div className="flex w-full flex-col gap-4 sm:gap-6">
         <Link
           href={backHref}

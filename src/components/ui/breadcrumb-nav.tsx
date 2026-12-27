@@ -20,7 +20,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   clientes: "Clientes",
   comercial: "Comercial",
   calendario: "Calendario",
-  pipeline: "Pipeline",
+  pipeline: "Ventas",
   cotizaciones: "Cotizaciones",
   cobros: "Cobros y Flujo",
   gastos: "Gastos",

@@ -206,7 +206,7 @@ export default function ClienteDetalleView() {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: "easeOut" }}
-      className="relative mx-auto flex w-full max-w-7xl flex-col gap-2 px-0 pt-2 pb-8 text-foreground sm:gap-5 md:px-6 md:pt-6"
+      className="relative mx-auto flex w-full max-w-[1680px] flex-col gap-2 px-0 pt-2 pb-8 text-foreground sm:gap-5 md:px-6 md:pt-6"
     >
       <title>{`${client.nombre} · Detalles del Cliente | KOREapp`}</title>
 

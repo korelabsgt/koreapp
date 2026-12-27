@@ -37,7 +37,7 @@ const MODULE_SWITCHES: Array<{
 }> = [
   {
     key: "clients_enabled",
-    title: "Clientes y Pipeline",
+    title: "Clientes y Ventas",
     desc: "Nuevos clientes y cambios en oportunidades comerciales.",
   },
   {

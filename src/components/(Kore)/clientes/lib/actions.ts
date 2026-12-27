@@ -164,6 +164,7 @@ export async function createCliente(data: ClienteFormValues) {
 
     revalidatePath("/kore/clientes");
     revalidatePath("/kore/proyectos");
+    revalidatePath("/kore/comercial");
     return { success: true, cliente: newCliente };
   } catch (err) {
     console.error("Unexpected error in createCliente:", err);

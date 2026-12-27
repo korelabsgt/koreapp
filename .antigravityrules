@@ -79,7 +79,7 @@ export default function Page() {
 
 ## Modales
 
-Implementación única en `components/ui/general-modal.tsx`. Los formularios reutilizan `ModalShell`, inputs y footer; el feedback con `toast` de react-toastify y `modalActionMessage` de `modal-toast.ts`.
+Estándar en `components/ui/dialog.tsx` (`Dialog` / `DialogContent`) y `components/ui/general-modal.tsx` (`ModalShell` alineado). Ver skill `.cursor/skills/ui-modales/SKILL.md`: borde superior curvo `primary` de `5px`, `MorphHoverIcon` en todo el modal, botón `X` sin fondo en reposo, pantalla completa bajo `--app-header-height` en teléfono y footer `Cancelar`/`Guardar` 50/50 fijo abajo.
 
 ### Comportamiento
 
@@ -162,7 +162,7 @@ alwaysApply: true
 
 ## Modales
 
-Implementación única: `components/ui/general-modal.tsx` (`ModalShell`, `ModalInput`, `ModalLabel`, `ModalTextarea`, `ModalSubmit`, `ModalFooter`, `ModalConfirmDelete`).
+Implementaciones alineadas: `components/ui/dialog.tsx` (principal) y `components/ui/general-modal.tsx` (`ModalShell`, legacy alineado al mismo diseño). Ver `.cursor/skills/ui-modales/SKILL.md`.
 
 ### Comportamiento
 

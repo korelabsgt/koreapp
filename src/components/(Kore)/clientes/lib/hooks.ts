@@ -21,6 +21,7 @@ export const useCreateCliente = () => {
       } else {
         toast.success("Cliente Creado");
         queryClient.invalidateQueries({ queryKey: ["pro-clientes-list"] });
+        queryClient.invalidateQueries({ queryKey: ["bms-pipeline-catalogs"] });
       }
     },
     onError: () => toast.error("Error inesperado al crear el cliente"),
@@ -37,6 +38,7 @@ export const useUpdateCliente = () => {
       } else {
         toast.success("Cliente Actualizado");
         queryClient.invalidateQueries({ queryKey: ["pro-clientes-list"] });
+        queryClient.invalidateQueries({ queryKey: ["bms-pipeline-catalogs"] });
       }
     },
     onError: () => toast.error("Error inesperado al actualizar el cliente"),
@@ -53,6 +55,7 @@ export const useDeleteCliente = () => {
       } else {
         toast.success("Cliente Eliminado");
         queryClient.invalidateQueries({ queryKey: ["pro-clientes-list"] });
+        queryClient.invalidateQueries({ queryKey: ["bms-pipeline-catalogs"] });
       }
     },
     onError: () => toast.error("Error inesperado al eliminar el cliente"),

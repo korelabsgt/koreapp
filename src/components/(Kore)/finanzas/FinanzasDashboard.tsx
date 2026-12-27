@@ -336,7 +336,7 @@ export function FinanzasDashboard({
       className={
         embedded
           ? "relative flex w-full flex-col gap-2 text-slate-900 dark:text-white font-sans sm:gap-5"
-          : "relative mx-auto flex w-full max-w-7xl flex-col gap-3 px-0 pt-3 pb-8 text-slate-900 dark:text-white font-sans sm:gap-5 md:px-6 md:pt-6"
+          : "relative mx-auto flex w-full max-w-[1680px] flex-col gap-3 px-0 pt-3 pb-8 text-slate-900 dark:text-white font-sans sm:gap-5 md:px-6 md:pt-6"
       }
     >
       {/* Header */}

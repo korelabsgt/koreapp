@@ -78,6 +78,24 @@ export const OPPORTUNITY_STAGES: readonly OpportunityStage[] = [
   "Perdido",
 ] as const;
 
+export type OpportunityActivityType =
+  | "created"
+  | "stage_change"
+  | "followup_call"
+  | "updated";
+
+export interface OpportunityActivityEntry {
+  id: string;
+  type: OpportunityActivityType;
+  at: string; // ISO timestamp
+  user_id?: string | null;
+  user_name?: string | null;
+  from_stage?: OpportunityStage | null;
+  to_stage?: OpportunityStage | null;
+  next_followup_date?: string | null; // YYYY-MM-DD
+  note?: string | null;
+}
+
 export interface CrmOpportunity {
   id: string;
   organization_id: string;
@@ -88,6 +106,8 @@ export interface CrmOpportunity {
   expected_close_date: string | null;
   owner_id: string | null;
   notes: string | null;
+  stage_changed_at?: string | null;
+  activity_log?: OpportunityActivityEntry[];
   created_at: string;
   updated_at: string;
   cliente?: { id: string; nombre: string } | null;

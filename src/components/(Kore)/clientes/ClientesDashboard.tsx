@@ -276,7 +276,7 @@ export default function ClientesDashboard({ embedded = false }: { embedded?: boo
       <div
         className={cn(
           "relative flex w-full flex-col gap-3 text-foreground sm:gap-5",
-          !embedded && "mx-auto max-w-7xl px-0 pt-3 pb-8 md:px-6 md:pt-6",
+          !embedded && "mx-auto max-w-[1680px] px-0 pt-3 pb-8 md:px-6 md:pt-6",
         )}
       >
         {!embedded ? (

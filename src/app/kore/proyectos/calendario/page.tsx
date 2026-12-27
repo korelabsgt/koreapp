@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function ProyectosCalendarioPage() {
   return (
-    <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-3 px-0 pt-3 pb-8 text-foreground sm:gap-5 md:px-6 md:pt-6">
+    <div className="relative mx-auto flex w-full max-w-[1680px] flex-col gap-3 px-0 pt-3 pb-8 text-foreground sm:gap-5 md:px-6 md:pt-6">
       <header className="space-y-1 px-3 md:px-0">
         <Link
           href="/kore/proyectos"

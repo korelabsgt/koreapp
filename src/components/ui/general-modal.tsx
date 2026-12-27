@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Trash2 } from "lucide-react";
@@ -49,8 +49,6 @@ export function ModalShell({
   fullScreen = false,
 }: ModalShellProps) {
   const [mounted] = useState(() => typeof window !== "undefined");
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     if (isOpen) {
@@ -63,22 +61,12 @@ export function ModalShell({
     };
   }, [isOpen]);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (containerRef.current) {
-      const rect = containerRef.current.getBoundingClientRect();
-      setMousePos({
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top,
-      });
-    }
-  };
-
   if (!mounted) return null;
 
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[200] flex flex-col sm:items-center sm:justify-center">
+        <div className="fixed inset-x-0 top-[var(--app-header-visible-height,0px)] bottom-0 z-[200] flex flex-col sm:inset-0 sm:items-center sm:justify-center">
           {/* Overlay (Desktop: blur, Mobile: solid) */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -86,38 +74,35 @@ export function ModalShell({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="absolute inset-0 bg-zinc-100 dark:bg-zinc-900 sm:bg-zinc-700/20 sm:backdrop-blur-sm transition-colors"
+            className="absolute inset-0 bg-zinc-100 transition-colors sm:bg-zinc-700/20 sm:backdrop-blur-sm dark:bg-zinc-900"
           />
 
           {/* Modal Container */}
           <motion.div
-            ref={containerRef}
-            onMouseMove={handleMouseMove}
             initial={{ opacity: 0, y: 30, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 30, scale: 0.95 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
             className={cn(
-              "relative flex flex-col w-full h-[100dvh]",
-              !fullScreen && "sm:h-auto sm:max-h-[90vh] sm:rounded-3xl sm:p-[3px] shadow-xl",
+              "relative flex h-full w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl shadow-black/50 dark:bg-zinc-900",
+              !fullScreen &&
+                "sm:h-auto sm:max-h-[90vh] sm:rounded-2xl sm:border sm:border-zinc-200 dark:sm:border-zinc-800",
               fullScreen && "sm:h-screen sm:w-screen sm:max-w-none sm:max-h-screen sm:rounded-none",
               !fullScreen && MAX_WIDTHS[maxWidth],
-              "overflow-hidden"
             )}
           >
-            {/* Animated Border (Desktop Only) */}
-            <div
-              className="hidden sm:block absolute inset-0 rounded-3xl pointer-events-none opacity-0 sm:opacity-100 transition-opacity"
-              style={{
-                background: `radial-gradient(400px circle at ${mousePos.x}px ${mousePos.y}px, #B7494E, #f0a8ab, transparent 40%)`,
-              }}
-            />
+            {!fullScreen ? (
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0 z-10 h-5 rounded-t-2xl border-t-[5px] border-t-primary [mask-image:linear-gradient(to_right,rgba(0,0,0,0.35),black_18%,black_82%,rgba(0,0,0,0.35))]"
+              />
+            ) : null}
 
-            {/* Content Area (Covers the animated border except for the 3px padding) */}
-            <div className={cn("relative flex flex-col flex-1 overflow-hidden bg-zinc-100 dark:bg-zinc-800", !fullScreen && "sm:rounded-[22px]")}>
+            {/* Content Area */}
+            <div className="relative flex flex-1 flex-col overflow-hidden bg-white dark:bg-zinc-900">
               
               {/* Header */}
-              <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-2 pt-4 pt-safe">
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3.5 pt-safe dark:border-zinc-800">
                 <div className="min-w-0 flex-1">
                   <h2 className="truncate text-base font-black text-foreground sm:text-lg">{title}</h2>
                   {subtitle && (
@@ -129,15 +114,15 @@ export function ModalShell({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="-mr-1 shrink-0 cursor-pointer rounded-full p-2 text-celeste-kore transition-colors hover:bg-celeste-kore/10"
+                  className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-primary/50 bg-transparent text-primary transition-colors hover:bg-primary/10"
                   aria-label="Cerrar modal"
                 >
-                  <X size={20} strokeWidth={2.5} />
+                  <X size={16} strokeWidth={2.25} />
                 </button>
               </div>
 
               {/* Body */}
-              <div className="custom-scrollbar flex-1 overflow-y-auto bg-zinc-100 px-5 py-2 dark:bg-zinc-800">
+              <div className="custom-scrollbar flex-1 overflow-y-auto bg-white px-5 py-3 dark:bg-zinc-900">
                 {children}
               </div>
 
