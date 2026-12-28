@@ -31,7 +31,6 @@ import {
   useDeleteCliente,
 } from "@/components/(Kore)/clientes/lib/hooks";
 import {
-  koreTableAccentBarClass,
   koreTableBodyRowClass,
   koreTableCardShellClass,
   koreTableCellDividerClass,
@@ -40,6 +39,7 @@ import {
   koreTableSearchInputClass,
   koreTableToolbarGridClass,
   koreTableToolbarSectionClass,
+  koreTableTopBorderClass,
   KoreTableFillerRows,
   KoreTablePaginationFooter,
 } from "@/components/ui/kore-table";
@@ -300,9 +300,12 @@ export default function ClientesDashboard({ embedded = false }: { embedded?: boo
         ) : null}
 
         <div
-          className={cn("flex w-full min-w-0 flex-col", koreTableCardShellClass)}
+          className={cn(
+            "relative flex w-full min-w-0 flex-col",
+            koreTableCardShellClass,
+          )}
         >
-          <div className={koreTableAccentBarClass} aria-hidden />
+          <div className={koreTableTopBorderClass} aria-hidden />
           <div className="flex min-h-0 flex-1 flex-col">
             <div className={koreTableToolbarSectionClass}>
               <div className={koreTableToolbarGridClass}>

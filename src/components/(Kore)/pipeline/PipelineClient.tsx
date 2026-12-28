@@ -14,7 +14,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronsUpDown,
-  GitBranch,
   GripVertical,
   History,
   LayoutGrid,
@@ -75,6 +74,11 @@ import {
   koreTableCardShellClass,
   koreTableCellDividerClass,
   koreTableHeadRowClass,
+  koreTableOutlineButtonClass,
+  koreTableSearchInputClass,
+  koreTableToolbarGridClass,
+  koreTableToolbarSectionClass,
+  koreTableTopBorderClass,
   KoreTableFillerRows,
   KoreTablePaginationFooter,
 } from "@/components/ui/kore-table";
@@ -693,6 +697,7 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
     getViewModeServerSnapshot,
   );
   const [stageFilter, setStageFilter] = useState<OpportunityStage | "all">("all");
+  const [searchTerm, setSearchTerm] = useState("");
   const [listPageSize, setListPageSize] = useState<SigetTablaPageSizeValue>(15);
   const [listPage, setListPage] = useState(1);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -734,17 +739,30 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
   });
 
   const filtered = useMemo(() => {
-    const list =
-      stageFilter === "all"
-        ? opportunities
-        : opportunities.filter((o) => o.stage === stageFilter);
+    const q = searchTerm.trim().toLowerCase();
+    const list = opportunities.filter((o) => {
+      if (stageFilter !== "all" && o.stage !== stageFilter) return false;
+      if (!q) return true;
+      const titleText = o.title?.toLowerCase() ?? "";
+      const clientName = o.cliente?.nombre?.toLowerCase() ?? "";
+      const ownerName = o.owner?.nombre?.toLowerCase() ?? "";
+      const stageLabel = STAGE_LABELS[o.stage].toLowerCase();
+      const notesText = o.notes?.toLowerCase() ?? "";
+      return (
+        titleText.includes(q) ||
+        clientName.includes(q) ||
+        ownerName.includes(q) ||
+        stageLabel.includes(q) ||
+        notesText.includes(q)
+      );
+    });
     return [...list].sort((a, b) => {
       const diff =
         OPPORTUNITY_STAGES.indexOf(a.stage) - OPPORTUNITY_STAGES.indexOf(b.stage);
       if (diff !== 0) return diff;
       return (b.created_at || "").localeCompare(a.created_at || "");
     });
-  }, [opportunities, stageFilter]);
+  }, [opportunities, stageFilter, searchTerm]);
 
   const listShowAll = listPageSize === "all";
   const listTotalPages = listShowAll
@@ -1061,16 +1079,18 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
                 ) : null}
               </div>
 
-              <div className="flex flex-1 items-center gap-2 sm:flex-none">
-                <Button
-                  type="button"
-                  onClick={() => openNew()}
-                  className="h-10 w-full flex-1 cursor-pointer justify-center rounded-xl bg-white px-3 text-[11px] font-bold normal-case hover:bg-primary/10 dark:bg-black sm:w-auto sm:flex-none sm:px-4 sm:text-xs"
-                >
-                  <Plus className="size-4 shrink-0" />
-                  <span className="whitespace-nowrap">Nueva oportunidad</span>
-                </Button>
-              </div>
+              {viewMode === "board" ? (
+                <div className="flex flex-1 items-center gap-2 sm:flex-none">
+                  <Button
+                    type="button"
+                    onClick={() => openNew()}
+                    className="h-10 w-full flex-1 cursor-pointer justify-center rounded-xl bg-white px-3 text-[11px] font-bold normal-case hover:bg-primary/10 dark:bg-black sm:w-auto sm:flex-none sm:px-4 sm:text-xs"
+                  >
+                    <Plus className="size-4 shrink-0" />
+                    <span className="whitespace-nowrap">Nueva oportunidad</span>
+                  </Button>
+                </div>
+              ) : null}
             </div>
 
             {viewMode === "list" ? (
@@ -1370,13 +1390,36 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
             </div>
           ) : (
             <div className={cn("relative flex w-full min-w-0 flex-col", koreTableCardShellClass)}>
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 top-0 z-10 h-5 rounded-t-2xl border-t-[5px] border-t-primary [mask-image:linear-gradient(to_right,rgba(0,0,0,0.35),black_18%,black_82%,rgba(0,0,0,0.35))]"
-              />
-              <div className="flex items-center gap-2 border-b border-zinc-300/80 px-4 pt-3.5 pb-2.5 text-[11px] font-black uppercase tracking-wider dark:border-zinc-600/70">
-                <GitBranch className="size-3.5 text-primary" />
-                Oportunidades ({filtered.length})
+              <div className={koreTableTopBorderClass} aria-hidden />
+              <div className={koreTableToolbarSectionClass}>
+                <div className={koreTableToolbarGridClass}>
+                  <div className="relative min-w-0 w-full">
+                    <Search
+                      className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                      aria-hidden
+                    />
+                    <input
+                      type="search"
+                      placeholder="Buscar por oportunidad, cliente, encargado o etapa..."
+                      value={searchTerm}
+                      onChange={(e) => {
+                        setSearchTerm(e.target.value);
+                        setListPage(1);
+                      }}
+                      className={koreTableSearchInputClass}
+                    />
+                  </div>
+                  <div className="flex w-full shrink-0 items-center justify-end lg:w-auto">
+                    <button
+                      type="button"
+                      onClick={() => openNew()}
+                      className={koreTableOutlineButtonClass}
+                    >
+                      <Plus className="size-4 shrink-0" aria-hidden />
+                      Nueva oportunidad
+                    </button>
+                  </div>
+                </div>
               </div>
               <div className="w-full min-w-0 overflow-x-auto">
                 <table className="w-full min-w-[820px] table-fixed border-collapse text-left text-xs">
@@ -1421,7 +1464,9 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
                           colSpan={7}
                           className="px-4 py-14 text-center text-sm font-semibold text-muted-foreground"
                         >
-                          Sin oportunidades en esta etapa.
+                          {searchTerm.trim()
+                            ? "Sin coincidencias con la búsqueda."
+                            : "Sin oportunidades en esta etapa."}
                         </td>
                       </tr>
                     ) : (

@@ -1,5 +1,6 @@
 import { AppBackground } from "@/components/(base)/layout/AppBackground";
 import Header from "@/components/(base)/layout/header";
+import { BlockingNotificationModal } from "@/components/(Kore)/notifications/BlockingNotificationModal";
 import Providers from "@/components/(base)/providers/QueryProviders";
 import { UserProvider } from "@/components/(base)/providers/UserProvider";
 import { ThemeProvider } from "@/components/(base)/theme/provider";
@@ -93,6 +94,7 @@ export default async function RootLayout({
               initialOrganization={initialOrganization}
             >
               <Header />
+              <BlockingNotificationModal />
               <main className="relative z-10 flex w-full flex-1 flex-col">
                 {children}
               </main>

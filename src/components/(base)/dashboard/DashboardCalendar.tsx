@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import {
   addMonths,
   eachDayOfInterval,
@@ -18,7 +17,6 @@ import {
 import { es } from "date-fns/locale";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 
-import { useUserContext } from "@/components/(base)/providers/UserProvider";
 import {
   Popover,
   PopoverAnchor,
@@ -26,10 +24,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import {
-  getDashboardCalendarEvents,
-  type CalendarEventCategory,
-  type DashboardCalendarEvent,
+import type {
+  CalendarEventCategory,
+  DashboardCalendarEvent,
 } from "./bms-actions";
 
 type FilterOption = "todas" | CalendarEventCategory;
@@ -111,41 +108,35 @@ function capitalizeWords(text: string): string {
   return text.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
 }
 
-export function DashboardCalendar() {
-  const { organization } = useUserContext();
-  const [currentMonth, setCurrentMonth] = useState<Date>(() =>
-    startOfMonth(new Date()),
-  );
+export function DashboardCalendar({
+  currentMonth,
+  onMonthChange,
+  events,
+  isLoading = false,
+}: {
+  currentMonth: Date;
+  onMonthChange: (next: Date) => void;
+  events: DashboardCalendarEvent[];
+  isLoading?: boolean;
+}) {
   const [filter, setFilter] = useState<FilterOption>("todas");
   const [openDateKey, setOpenDateKey] = useState<string | null>(null);
   const [popoverPage, setPopoverPage] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [pickerYear, setPickerYear] = useState(() => new Date().getFullYear());
+  const [pickerYear, setPickerYear] = useState(() => currentMonth.getFullYear());
   const [calendarEl, setCalendarEl] = useState<HTMLDivElement | null>(null);
   const [mobilePopoverWidth, setMobilePopoverWidth] = useState<number | null>(null);
 
-  const { gridDays, fromDate, toDate } = useMemo(() => {
+  const gridDays = useMemo(() => {
     const start = startOfWeek(startOfMonth(currentMonth), { weekStartsOn: 1 });
     const end = endOfWeek(endOfMonth(currentMonth), { weekStartsOn: 1 });
-    const days = eachDayOfInterval({ start, end });
-    return {
-      gridDays: days,
-      fromDate: format(start, "yyyy-MM-dd"),
-      toDate: format(end, "yyyy-MM-dd"),
-    };
+    return eachDayOfInterval({ start, end });
   }, [currentMonth]);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["bms-dashboard-calendar", organization?.id, fromDate, toDate],
-    queryFn: () => getDashboardCalendarEvents(fromDate, toDate),
-  });
-
-  const allEvents = useMemo(() => data?.events ?? [], [data]);
-
   const filteredEvents = useMemo(() => {
-    if (filter === "todas") return allEvents;
-    return allEvents.filter((e) => e.category === filter);
-  }, [allEvents, filter]);
+    if (filter === "todas") return events;
+    return events.filter((e) => e.category === filter);
+  }, [events, filter]);
 
   const eventsByDay = useMemo(() => {
     const map = new Map<string, DashboardCalendarEvent[]>();
@@ -164,14 +155,14 @@ export function DashboardCalendar() {
       entrega: 0,
       seguimiento: 0,
     };
-    for (const ev of allEvents) {
+    for (const ev of events) {
       const evDate = new Date(`${ev.date}T12:00:00`);
       if (isSameMonth(evDate, currentMonth)) {
         counts[ev.category] += 1;
       }
     }
     return counts;
-  }, [allEvents, currentMonth]);
+  }, [events, currentMonth]);
 
   const monthLabel = capitalizeWords(
     format(currentMonth, "MMM yyyy", { locale: es }).replace(".", ""),
@@ -254,7 +245,7 @@ export function DashboardCalendar() {
               <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
                 <button
                   type="button"
-                  onClick={() => setCurrentMonth((m) => subMonths(m, 1))}
+                  onClick={() => onMonthChange(subMonths(currentMonth, 1))}
                   className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/70 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground dark:border-zinc-800"
                   aria-label="Mes anterior"
                 >
@@ -279,7 +270,7 @@ export function DashboardCalendar() {
 
                 <button
                   type="button"
-                  onClick={() => setCurrentMonth((m) => addMonths(m, 1))}
+                  onClick={() => onMonthChange(addMonths(currentMonth, 1))}
                   className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/70 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground dark:border-zinc-800"
                   aria-label="Mes siguiente"
                 >
@@ -333,7 +324,7 @@ export function DashboardCalendar() {
                       key={label}
                       type="button"
                       onClick={() => {
-                        setCurrentMonth(new Date(pickerYear, monthIndex, 1));
+                        onMonthChange(new Date(pickerYear, monthIndex, 1));
                         setPickerOpen(false);
                       }}
                       className={cn(

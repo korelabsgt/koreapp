@@ -205,3 +205,112 @@ export async function updateMyNotificationPreferences(
     };
   }
 }
+
+export async function getPendingAckNotifications(): Promise<BmsNotification[]> {
+  try {
+    const ctx = await requireTenantContext();
+    const supabase = await createClient();
+    const nowIso = new Date().toISOString();
+
+    const { data, error } = await supabase
+      .from("notifications")
+      .select("*")
+      .eq("organization_id", ctx.organizationId)
+      .eq("user_id", ctx.userId)
+      .eq("requires_ack", true)
+      .is("acknowledged_at", null)
+      .or(`snoozed_until.is.null,snoozed_until.lte.${nowIso}`)
+      .order("created_at", { ascending: true })
+      .limit(20);
+
+    if (error) {
+      // Fallback if snoozed_until column hasn't been added yet
+      if (error.message?.includes("snoozed_until")) {
+        const retry = await supabase
+          .from("notifications")
+          .select("*")
+          .eq("organization_id", ctx.organizationId)
+          .eq("user_id", ctx.userId)
+          .eq("requires_ack", true)
+          .is("acknowledged_at", null)
+          .order("created_at", { ascending: true })
+          .limit(20);
+        return (retry.data || []) as BmsNotification[];
+      }
+      // Gracefully return empty if migration hasn't been executed yet
+      if (
+        error.code === "42703" ||
+        error.message?.includes("requires_ack") ||
+        error.message?.includes("acknowledged_at")
+      ) {
+        return [];
+      }
+      console.error("Error obteniendo notificaciones bloqueantes:", error);
+      return [];
+    }
+
+    return (data || []) as BmsNotification[];
+  } catch {
+    return [];
+  }
+}
+
+export async function snoozeNotification(
+  notificationId: string,
+  snoozedUntilIso: string,
+): Promise<{ success?: boolean; error?: string }> {
+  try {
+    const ctx = await requireTenantContext();
+    const supabase = await createClient();
+
+    const parsed = new Date(snoozedUntilIso);
+    if (Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) {
+      return { error: "Fecha de recordatorio inválida." };
+    }
+
+    const { error } = await supabase
+      .from("notifications")
+      .update({ snoozed_until: parsed.toISOString() })
+      .eq("id", notificationId)
+      .eq("organization_id", ctx.organizationId)
+      .eq("user_id", ctx.userId)
+      .is("acknowledged_at", null);
+
+    if (error) return { error: error.message };
+    return { success: true };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Error al posponer.",
+    };
+  }
+}
+
+export async function acknowledgeNotification(
+  notificationId: string,
+): Promise<{ success?: boolean; error?: string }> {
+  try {
+    const ctx = await requireTenantContext();
+    const supabase = await createClient();
+    const nowIso = new Date().toISOString();
+
+    const { error } = await supabase
+      .from("notifications")
+      .update({
+        is_read: true,
+        read_at: nowIso,
+        acknowledged_at: nowIso,
+        snoozed_until: null,
+      })
+      .eq("id", notificationId)
+      .eq("organization_id", ctx.organizationId)
+      .eq("user_id", ctx.userId);
+
+    if (error) return { error: error.message };
+    revalidatePath("/kore/inbox");
+    return { success: true };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Error al confirmar lectura.",
+    };
+  }
+}

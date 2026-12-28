@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,6 +12,7 @@ import {
   Loader2,
   Pencil,
   Plus,
+  Search,
   Trash2,
 } from "lucide-react";
 import { toast } from "react-toastify";
@@ -39,12 +40,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  koreTableAccentBarClass,
   koreTableBodyRowClass,
   koreTableCardShellClass,
   koreTableCellDividerClass,
   koreTableHeadRowClass,
+  koreTableOutlineButtonClass,
+  koreTableSearchInputClass,
+  koreTableToolbarGridClass,
+  koreTableToolbarSectionClass,
+  koreTableTopBorderClass,
+  KoreTableFillerRows,
+  KoreTablePaginationFooter,
 } from "@/components/ui/kore-table";
+import type { SigetTablaPageSizeValue } from "@/components/ui/siget-tabla-page-size-select";
 import {
   QUOTE_STATUSES,
   formatCurrency,
@@ -101,11 +109,41 @@ export function CotizacionesClient({ embedded = false }: { embedded?: boolean } 
   const [items, setItems] = useState<EditableItem[]>([{ ...EMPTY_ITEM }]);
   const [saving, setSaving] = useState(false);
   const [convertingId, setConvertingId] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [pageSize, setPageSize] = useState<SigetTablaPageSizeValue>(15);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const { data: quotes = [], isLoading } = useQuery({
     queryKey: ["bms-quotes"],
     queryFn: () => getQuotes(),
   });
+
+  const filteredQuotes = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return quotes;
+    return quotes.filter((item) => {
+      const num = item.quote_number?.toLowerCase() ?? "";
+      const titleText = item.title?.toLowerCase() ?? "";
+      const clientName = item.cliente?.nombre?.toLowerCase() ?? "";
+      const statusText = item.status?.toLowerCase() ?? "";
+      return (
+        num.includes(q) ||
+        titleText.includes(q) ||
+        clientName.includes(q) ||
+        statusText.includes(q)
+      );
+    });
+  }, [quotes, searchTerm]);
+
+  const showAll = pageSize === "all";
+  const totalPages = showAll
+    ? 1
+    : Math.max(1, Math.ceil(filteredQuotes.length / pageSize));
+  const pageSafe = showAll ? 1 : Math.min(currentPage, totalPages);
+  const rowOffset = showAll ? 0 : (pageSafe - 1) * pageSize;
+  const paginatedQuotes = showAll
+    ? filteredQuotes
+    : filteredQuotes.slice(rowOffset, rowOffset + pageSize);
 
   const { data: catalogs } = useQuery({
     queryKey: ["bms-pipeline-catalogs"],
@@ -253,174 +291,232 @@ export function CotizacionesClient({ embedded = false }: { embedded?: boolean } 
         </div>
       ) : null}
 
-      <div className={koreTableCardShellClass}>
-        <div className={koreTableAccentBarClass} aria-hidden />
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-300/80 px-5 py-3.5 dark:border-zinc-600/70">
-          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider">
-            <FileSpreadsheet className="size-4 text-primary" />
-            Cotizaciones ({quotes.length})
-          </div>
-          <Button
-            type="button"
-            onClick={openNew}
-            className="h-9 cursor-pointer rounded-xl text-xs"
-          >
-            <Plus className="size-4" />
-            Nueva cotización
-          </Button>
-        </div>
-
-        {isLoading ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-xs text-muted-foreground">
-            <Loader2 className="size-4 animate-spin text-primary" />
-            Cargando cotizaciones…
-          </div>
-        ) : quotes.length === 0 ? (
-          <div className="py-12 text-center text-sm text-muted-foreground">
-            Aún no has creado cotizaciones.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className={koreTableHeadRowClass}>
-                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
-                    Número
-                  </th>
-                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
-                    Propuesta
-                  </th>
-                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
-                    Cliente
-                  </th>
-                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
-                    Total
-                  </th>
-                  <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
-                    Estado
-                  </th>
-                  <th className="px-4 py-3.5 text-center">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {quotes.map((q) => (
-                  <tr key={q.id} className={koreTableBodyRowClass}>
-                    <td className={cn("whitespace-nowrap px-4 py-3 font-mono text-xs font-bold text-primary", koreTableCellDividerClass)}>
-                      {q.quote_number}
-                    </td>
-                    <td className={cn("px-4 py-3", koreTableCellDividerClass)}>
-                      <p className="font-bold text-foreground">{q.title}</p>
-                      {q.valid_until ? (
-                        <p className="text-[11px] text-muted-foreground">
-                          Válida hasta {q.valid_until}
-                        </p>
-                      ) : null}
-                    </td>
-                    <td className={cn("px-4 py-3 text-muted-foreground", koreTableCellDividerClass)}>
-                      {q.cliente?.nombre || "—"}
-                    </td>
-                    <td className={cn("whitespace-nowrap px-4 py-3 text-right font-black tabular-nums text-foreground", koreTableCellDividerClass)}>
-                      {formatCurrency(q.total, currency)}
-                    </td>
-                    <td className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
-                      {q.status === "Convertida" ? (
-                        <span
-                          className={cn(
-                            "inline-flex rounded-md border px-2 py-0.5 text-[10px] font-black uppercase",
-                            STATUS_BADGE.Convertida,
-                          )}
-                        >
-                          Convertida
-                        </span>
-                      ) : (
-                        <Select
-                          value={q.status}
-                          onValueChange={(val) =>
-                            void handleStatusChange(q.id, val as QuoteStatus)
-                          }
-                        >
-                          <SelectTrigger
-                            className={cn(
-                              "mx-auto h-7 w-32 rounded-md border text-[10px] font-black uppercase",
-                              STATUS_BADGE[q.status],
-                            )}
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {QUOTE_STATUSES.filter((s) => s !== "Convertida").map(
-                              (st) => (
-                                <SelectItem key={st} value={st} className="text-xs">
-                                  {st}
-                                </SelectItem>
-                              ),
-                            )}
-                          </SelectContent>
-                        </Select>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      <div className="inline-flex flex-wrap items-center justify-center gap-1.5">
-                        {q.status === "Aprobada" ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={convertingId === q.id}
-                            onClick={() => void handleConvert(q)}
-                            className="cursor-pointer"
-                          >
-                            {convertingId === q.id ? (
-                              <Loader2 className="size-3.5 animate-spin" />
-                            ) : (
-                              <ArrowRightCircle className="size-3.5" />
-                            )}
-                            Convertir
-                          </Button>
-                        ) : null}
-                        {q.status === "Convertida" && q.converted_project_id ? (
-                          <Link
-                            href={`/kore/proyectos/ver/${q.converted_project_id}`}
-                            className="inline-flex h-8 items-center rounded-xl border border-primary bg-transparent px-3 text-xs font-bold text-primary transition-colors hover:bg-primary/10"
-                          >
-                            Ver proyecto
-                          </Link>
-                        ) : null}
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          title="Descargar PDF"
-                          onClick={() => void downloadQuotePdf(q, organization)}
-                          className="cursor-pointer"
-                        >
-                          <Download className="size-3.5" />
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => openEdit(q)}
-                          className="cursor-pointer"
-                        >
-                          <Pencil className="size-3.5" />
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => void handleDelete(q.id)}
-                          className="cursor-pointer text-destructive hover:bg-destructive/10"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      <div
+        className={cn(
+          "relative flex w-full min-w-0 flex-col",
+          koreTableCardShellClass,
         )}
+      >
+        <div className={koreTableTopBorderClass} aria-hidden />
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className={koreTableToolbarSectionClass}>
+            <div className={koreTableToolbarGridClass}>
+              <div className="relative min-w-0 w-full">
+                <Search
+                  className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden
+                />
+                <input
+                  type="search"
+                  placeholder="Buscar por número, propuesta, cliente o estado..."
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className={koreTableSearchInputClass}
+                />
+              </div>
+              <div className="flex w-full shrink-0 items-center justify-end lg:w-auto">
+                <button
+                  type="button"
+                  onClick={openNew}
+                  className={koreTableOutlineButtonClass}
+                >
+                  <Plus className="size-4 shrink-0" aria-hidden />
+                  Nueva cotización
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {isLoading ? (
+            <div className="flex items-center justify-center gap-2 py-12 text-xs text-muted-foreground">
+              <Loader2 className="size-4 animate-spin text-primary" />
+              Cargando cotizaciones…
+            </div>
+          ) : (
+            <div className="w-full min-w-0 overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className={koreTableHeadRowClass}>
+                    <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
+                      Número
+                    </th>
+                    <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
+                      Propuesta
+                    </th>
+                    <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
+                      Cliente
+                    </th>
+                    <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
+                      Total
+                    </th>
+                    <th className={cn("px-4 py-3.5 text-center", koreTableCellDividerClass)}>
+                      Estado
+                    </th>
+                    <th className="px-4 py-3.5 text-center">Acc.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedQuotes.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="px-4 py-14 text-center text-sm font-semibold text-muted-foreground"
+                      >
+                        {searchTerm.trim() ? (
+                          "Sin coincidencias con la búsqueda."
+                        ) : (
+                          <span className="inline-flex items-center gap-2">
+                            <FileSpreadsheet className="size-4" />
+                            Aún no has creado cotizaciones.
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ) : (
+                    <>
+                      {paginatedQuotes.map((q) => (
+                        <tr key={q.id} className={koreTableBodyRowClass}>
+                          <td className={cn("whitespace-nowrap px-4 py-3 font-mono text-xs font-bold text-primary", koreTableCellDividerClass)}>
+                            {q.quote_number}
+                          </td>
+                          <td className={cn("px-4 py-3", koreTableCellDividerClass)}>
+                            <p className="font-bold text-foreground">{q.title}</p>
+                            {q.valid_until ? (
+                              <p className="text-[11px] text-muted-foreground">
+                                Válida hasta {q.valid_until}
+                              </p>
+                            ) : null}
+                          </td>
+                          <td className={cn("px-4 py-3 text-muted-foreground", koreTableCellDividerClass)}>
+                            {q.cliente?.nombre || "—"}
+                          </td>
+                          <td className={cn("whitespace-nowrap px-4 py-3 text-right font-black tabular-nums text-foreground", koreTableCellDividerClass)}>
+                            {formatCurrency(q.total, currency)}
+                          </td>
+                          <td className={cn("px-4 py-3 text-center", koreTableCellDividerClass)}>
+                            {q.status === "Convertida" ? (
+                              <span
+                                className={cn(
+                                  "inline-flex rounded-md border px-2 py-0.5 text-[10px] font-black uppercase",
+                                  STATUS_BADGE.Convertida,
+                                )}
+                              >
+                                Convertida
+                              </span>
+                            ) : (
+                              <Select
+                                value={q.status}
+                                onValueChange={(val) =>
+                                  void handleStatusChange(q.id, val as QuoteStatus)
+                                }
+                              >
+                                <SelectTrigger
+                                  className={cn(
+                                    "mx-auto h-7 w-32 rounded-md border text-[10px] font-black uppercase",
+                                    STATUS_BADGE[q.status],
+                                  )}
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {QUOTE_STATUSES.filter((s) => s !== "Convertida").map(
+                                    (st) => (
+                                      <SelectItem key={st} value={st} className="text-xs">
+                                        {st}
+                                      </SelectItem>
+                                    ),
+                                  )}
+                                </SelectContent>
+                              </Select>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-center">
+                            <div className="inline-flex flex-wrap items-center justify-center gap-1.5">
+                              {q.status === "Aprobada" ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  disabled={convertingId === q.id}
+                                  onClick={() => void handleConvert(q)}
+                                  className="cursor-pointer"
+                                >
+                                  {convertingId === q.id ? (
+                                    <Loader2 className="size-3.5 animate-spin" />
+                                  ) : (
+                                    <ArrowRightCircle className="size-3.5" />
+                                  )}
+                                  Convertir
+                                </Button>
+                              ) : null}
+                              {q.status === "Convertida" && q.converted_project_id ? (
+                                <Link
+                                  href={`/kore/proyectos/ver/${q.converted_project_id}`}
+                                  className="inline-flex h-8 items-center rounded-xl border border-primary bg-transparent px-3 text-xs font-bold text-primary transition-colors hover:bg-primary/10"
+                                >
+                                  Ver proyecto
+                                </Link>
+                              ) : null}
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                title="Descargar PDF"
+                                onClick={() => void downloadQuotePdf(q, organization)}
+                                className="cursor-pointer"
+                              >
+                                <Download className="size-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => openEdit(q)}
+                                className="cursor-pointer"
+                              >
+                                <Pencil className="size-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => void handleDelete(q.id)}
+                                className="cursor-pointer text-destructive hover:bg-destructive/10"
+                              >
+                                <Trash2 className="size-3.5" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                      <KoreTableFillerRows
+                        pageSize={pageSize}
+                        renderedCount={paginatedQuotes.length}
+                        colCount={6}
+                        rowClassName="h-[58px]"
+                      />
+                    </>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {!isLoading && filteredQuotes.length > 0 ? (
+            <KoreTablePaginationFooter
+              pageSize={pageSize}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setCurrentPage(1);
+              }}
+              page={pageSafe}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
+          ) : null}
+        </div>
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

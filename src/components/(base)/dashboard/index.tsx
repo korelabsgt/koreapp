@@ -1,9 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  endOfMonth,
+  endOfWeek,
+  format,
+  startOfMonth,
+  startOfWeek,
+} from "date-fns";
 import { motion } from "framer-motion";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, RefreshCw } from "lucide-react";
 import type { IconNode } from "lucide";
 import {
   Banknote,
@@ -16,6 +24,7 @@ import {
 
 import { useUserContext } from "@/components/(base)/providers/UserProvider";
 import { MorphHoverIcon } from "@/components/ui/morph-hover-icon";
+import { getDashboardCalendarEvents } from "./bms-actions";
 import { DashboardCalendar } from "./DashboardCalendar";
 
 type ModuleConfig = {
@@ -70,6 +79,24 @@ const MODULES: ModuleConfig[] = [
 export function Dashboard() {
   const { effectiveRole, organization } = useUserContext();
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
+  const [currentMonth, setCurrentMonth] = useState<Date>(() =>
+    startOfMonth(new Date()),
+  );
+
+  const { fromDate, toDate } = useMemo(() => {
+    const start = startOfWeek(startOfMonth(currentMonth), { weekStartsOn: 1 });
+    const end = endOfWeek(endOfMonth(currentMonth), { weekStartsOn: 1 });
+    return {
+      fromDate: format(start, "yyyy-MM-dd"),
+      toDate: format(end, "yyyy-MM-dd"),
+    };
+  }, [currentMonth]);
+
+  const { data, isPending, isFetching, isError } = useQuery({
+    queryKey: ["bms-dashboard-calendar", organization?.id, fromDate, toDate],
+    queryFn: () => getDashboardCalendarEvents(fromDate, toDate),
+    placeholderData: keepPreviousData,
+  });
 
   const isSuperOrAdmin = ["super", "admin"].includes(effectiveRole);
   const roleLoaded = effectiveRole !== "authenticated";
@@ -82,9 +109,25 @@ export function Dashboard() {
     return true;
   });
 
+  if (isPending && !isError) {
+    return (
+      <div className="flex w-full flex-1 flex-col items-center justify-center gap-3 px-4 py-24 text-muted-foreground">
+        <RefreshCw className="size-6 animate-spin text-primary" />
+        <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+          Cargando panel...
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div className="relative flex w-full flex-1 flex-col gap-6 px-3 py-5 md:px-8 lg:px-10">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: "easeOut" }}
+        className="mx-auto flex w-full max-w-7xl flex-col gap-6"
+      >
         {/* Encabezado */}
         <header className="space-y-1">
           <p className="text-[11px] font-black uppercase tracking-[0.2em] text-primary">
@@ -100,7 +143,12 @@ export function Dashboard() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-stretch lg:gap-6">
           {/* Calendario de acontecimientos */}
           <div className="order-1 lg:order-2">
-            <DashboardCalendar />
+            <DashboardCalendar
+              currentMonth={currentMonth}
+              onMonthChange={setCurrentMonth}
+              events={data?.events ?? []}
+              isLoading={isFetching}
+            />
           </div>
 
           {/* Tarjetas principales en columna */}
@@ -116,12 +164,7 @@ export function Dashboard() {
               <div className="h-px flex-1 bg-gradient-to-r from-primary/60 to-transparent" />
             </div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25, ease: "easeOut" }}
-              className="flex flex-1 flex-col gap-3 sm:gap-4"
-            >
+            <div className="flex flex-1 flex-col gap-3 sm:gap-4">
             {visibleModules.map((mod) => {
               const hovered = hoveredCard === mod.id;
               return (
@@ -173,10 +216,10 @@ export function Dashboard() {
                 </Link>
               );
             })}
-            </motion.div>
+            </div>
           </section>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

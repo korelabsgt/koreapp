@@ -47,6 +47,11 @@ export interface BmsNotification {
   is_read: boolean;
   read_at: string | null;
   created_at: string;
+  requires_ack?: boolean;
+  acknowledged_at?: string | null;
+  snoozed_until?: string | null;
+  push_sent_at?: string | null;
+  reminder_key?: string | null;
 }
 
 export interface NotificationPreferences {
