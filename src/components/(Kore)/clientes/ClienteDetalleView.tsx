@@ -36,6 +36,7 @@ import {
   koreTableCardShellClass,
   koreTableCellDividerClass,
   koreTableHeadRowClass,
+  KoreTableFillerRows,
   KoreTablePaginationFooter,
 } from "@/components/ui/kore-table";
 import {
@@ -78,19 +79,23 @@ interface ClienteItem {
 }
 
 const INFO_CARD_SHELL_CLASS =
-  "overflow-hidden rounded-2xl border border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900";
+  "overflow-hidden rounded-2xl border border-zinc-300 bg-white dark:border-zinc-700 dark:bg-black";
 
 function formatShortFecha(dateStr?: string | null): string {
   if (!dateStr) return "—";
   const d = new Date(
-    dateStr.includes("T") ? dateStr : `${dateStr.split("T")[0]}T09:00:00`,
+    dateStr.includes("T") ? dateStr : `${dateStr.split("T")[0]}T12:00:00`,
   );
-  if (isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("es-GT", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+  if (Number.isNaN(d.getTime())) return "—";
+  const gt = { timeZone: "America/Guatemala" } as const;
+  const weekdayRaw = d
+    .toLocaleDateString("es-GT", { ...gt, weekday: "short" })
+    .replace(/\.$/, "");
+  const weekday = weekdayRaw.charAt(0).toUpperCase() + weekdayRaw.slice(1);
+  const day = d.toLocaleDateString("en-US", { ...gt, day: "2-digit" });
+  const month = d.toLocaleDateString("en-US", { ...gt, month: "2-digit" });
+  const year = d.toLocaleDateString("en-US", { ...gt, year: "2-digit" });
+  return `${weekday} ${day}/${month}/${year}`;
 }
 
 export default function ClienteDetalleView() {
@@ -206,7 +211,7 @@ export default function ClienteDetalleView() {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: "easeOut" }}
-      className="relative mx-auto flex w-full max-w-[1680px] flex-col gap-2 px-0 pt-2 pb-8 text-foreground sm:gap-5 md:px-6 md:pt-6"
+      className="relative mx-auto flex w-full max-w-[1680px] flex-col gap-2 px-0 pt-0 pb-8 text-foreground sm:gap-5 md:px-6 md:pt-2"
     >
       <title>{`${client.nombre} · Detalles del Cliente | KOREapp`}</title>
 
@@ -468,6 +473,12 @@ export default function ClienteDetalleView() {
                       </tr>
                     );
                   })}
+                  <KoreTableFillerRows
+                    pageSize={pageSize}
+                    renderedCount={paginatedProyectos.length}
+                    colCount={showInvestment ? 8 : 7}
+                    rowClassName="h-[57px]"
+                  />
                 </tbody>
               </table>
             </div>

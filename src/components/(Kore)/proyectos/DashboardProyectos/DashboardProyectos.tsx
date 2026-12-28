@@ -76,8 +76,10 @@ import {
   koreTableSearchInputClass,
   koreTableToolbarGridClass,
   koreTableToolbarSectionClass,
+  KoreTableFillerRows,
   KoreTablePaginationFooter,
 } from "@/components/ui/kore-table";
+import type { SigetTablaPageSizeValue } from "@/components/ui/siget-tabla-page-size-select";
 import {
   sigetTablaAccionesMenuBotonClass,
   sigetTablaCeldaAccionesClass,
@@ -408,7 +410,7 @@ export default function DashboardProyectos({ embedded = false }: { embedded?: bo
   const [sortBy, setSortBy] = useState<ProyectoSort>("newest");
   const [qrProyecto, setQrProyecto] = useState<Proyecto | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState<15 | 30 | 45 | "all">(15);
+  const [itemsPerPage, setItemsPerPage] = useState<SigetTablaPageSizeValue>(15);
   const [nuevoHovered, setNuevoHovered] = useState(false);
   const [exportHovered, setExportHovered] = useState(false);
   const [sortHovered, setSortHovered] = useState(false);
@@ -832,7 +834,7 @@ export default function DashboardProyectos({ embedded = false }: { embedded?: bo
     <div
       className={cn(
         "relative flex w-full flex-col gap-3 text-foreground sm:gap-5",
-        !embedded && "mx-auto max-w-[1680px] px-0 pt-3 pb-8 md:px-6 md:pt-6",
+        !embedded && "mx-auto max-w-[1680px] px-0 pt-0 pb-8 md:px-6 md:pt-2",
       )}
     >
       {loading ? (
@@ -1095,6 +1097,12 @@ export default function DashboardProyectos({ embedded = false }: { embedded?: bo
                             </tr>
                           );
                         })}
+                        <KoreTableFillerRows
+                          pageSize={itemsPerPage}
+                          renderedCount={paginatedProyectos.length}
+                          colCount={9}
+                          rowClassName="h-[57px]"
+                        />
                       </tbody>
                     </table>
                   </div>

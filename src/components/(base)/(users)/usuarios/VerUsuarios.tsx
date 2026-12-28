@@ -17,6 +17,7 @@ import {
   koreTableSearchInputClass,
   koreTableToolbarGridClass,
   koreTableToolbarSectionClass,
+  KoreTableFillerRows,
   KoreTablePaginationFooter,
 } from "@/components/ui/kore-table";
 import type { SigetTablaPageSizeValue } from "@/components/ui/siget-tabla-page-size-select";
@@ -233,61 +234,69 @@ export function VerUsuarios() {
                       </td>
                     </tr>
                   ) : (
-                    paginatedUsers.map((userItem, index) => {
-                      const firstLetter = (userItem.nombre || "#")
-                        .charAt(0)
-                        .toUpperCase();
-                      const prevFirstLetter =
-                        index > 0
-                          ? (paginatedUsers[index - 1].nombre || "#")
-                              .charAt(0)
-                              .toUpperCase()
-                          : null;
-                      const showSeparator = firstLetter !== prevFirstLetter;
+                    <>
+                      {paginatedUsers.map((userItem, index) => {
+                        const firstLetter = (userItem.nombre || "#")
+                          .charAt(0)
+                          .toUpperCase();
+                        const prevFirstLetter =
+                          index > 0
+                            ? (paginatedUsers[index - 1].nombre || "#")
+                                .charAt(0)
+                                .toUpperCase()
+                            : null;
+                        const showSeparator = firstLetter !== prevFirstLetter;
 
-                      return (
-                        <Fragment key={userItem.id}>
-                          {showSeparator && (
-                            <tr className="border-b border-border bg-zinc-100/70 dark:border-zinc-800 dark:bg-zinc-800/50">
+                        return (
+                          <Fragment key={userItem.id}>
+                            {showSeparator && (
+                              <tr className="border-b border-border bg-zinc-100/70 dark:border-zinc-800 dark:bg-zinc-800/50">
+                                <td
+                                  colSpan={3}
+                                  className="px-4 py-1.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
+                                >
+                                  {firstLetter}
+                                </td>
+                              </tr>
+                            )}
+                            <tr
+                              onClick={() => handleUserClick(userItem.id)}
+                              className={cn(koreTableBodyRowClass, "group cursor-pointer")}
+                            >
                               <td
-                                colSpan={3}
-                                className="px-4 py-1.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
+                                className={cn(
+                                  "w-0 whitespace-nowrap px-3 py-3.5 text-center font-medium tabular-nums text-muted-foreground",
+                                  koreTableCellDividerClass,
+                                )}
                               >
-                                {firstLetter}
+                                {rowOffset + index + 1}
+                              </td>
+                              <td
+                                className={cn(
+                                  "px-4 py-3.5 font-semibold text-foreground transition-colors group-hover:text-primary",
+                                  koreTableCellDividerClass,
+                                )}
+                              >
+                                {userItem.nombre || "Sin Nombre"}
+                              </td>
+                              <td className="w-0 whitespace-nowrap px-4 py-3.5 text-center">
+                                <span className="inline-flex rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">
+                                  {userItem.rol
+                                    ? roleLabels[userItem.rol] || userItem.rol
+                                    : "Sin Rol"}
+                                </span>
                               </td>
                             </tr>
-                          )}
-                          <tr
-                            onClick={() => handleUserClick(userItem.id)}
-                            className={cn(koreTableBodyRowClass, "group cursor-pointer")}
-                          >
-                            <td
-                              className={cn(
-                                "w-0 whitespace-nowrap px-3 py-3.5 text-center font-medium tabular-nums text-muted-foreground",
-                                koreTableCellDividerClass,
-                              )}
-                            >
-                              {rowOffset + index + 1}
-                            </td>
-                            <td
-                              className={cn(
-                                "px-4 py-3.5 font-semibold text-foreground transition-colors group-hover:text-primary",
-                                koreTableCellDividerClass,
-                              )}
-                            >
-                              {userItem.nombre || "Sin Nombre"}
-                            </td>
-                            <td className="w-0 whitespace-nowrap px-4 py-3.5 text-center">
-                              <span className="inline-flex rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">
-                                {userItem.rol
-                                  ? roleLabels[userItem.rol] || userItem.rol
-                                  : "Sin Rol"}
-                              </span>
-                            </td>
-                          </tr>
-                        </Fragment>
-                      );
-                    })
+                          </Fragment>
+                        );
+                      })}
+                      <KoreTableFillerRows
+                        pageSize={pageSize}
+                        renderedCount={paginatedUsers.length}
+                        colCount={3}
+                        rowClassName="h-[49px]"
+                      />
+                    </>
                   )}
                 </tbody>
               </table>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -14,6 +14,51 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 type ComercialTab = "ventas" | "cotizaciones" | "clientes";
+
+const COMERCIAL_TAB_STORAGE_KEY = "kore.comercial.tab";
+const comercialTabListeners = new Set<() => void>();
+
+function parseComercialTab(value: string | null): ComercialTab | null {
+  if (value === "ventas" || value === "cotizaciones" || value === "clientes") {
+    return value;
+  }
+  return null;
+}
+
+function subscribeComercialTab(callback: () => void): () => void {
+  comercialTabListeners.add(callback);
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === COMERCIAL_TAB_STORAGE_KEY) {
+      callback();
+    }
+  };
+  window.addEventListener("storage", handleStorage);
+  return () => {
+    comercialTabListeners.delete(callback);
+    window.removeEventListener("storage", handleStorage);
+  };
+}
+
+function getComercialTabSnapshot(): ComercialTab {
+  try {
+    return parseComercialTab(window.localStorage.getItem(COMERCIAL_TAB_STORAGE_KEY)) ?? "ventas";
+  } catch {
+    return "ventas";
+  }
+}
+
+function getComercialTabServerSnapshot(): ComercialTab {
+  return "ventas";
+}
+
+function persistComercialTab(next: ComercialTab): void {
+  try {
+    window.localStorage.setItem(COMERCIAL_TAB_STORAGE_KEY, next);
+  } catch {
+    // Ignore storage errors (e.g. private browsing quota)
+  }
+  comercialTabListeners.forEach((listener) => listener());
+}
 
 function TabLoadingFallback() {
   return (
@@ -29,20 +74,27 @@ function TabLoadingFallback() {
 function ComercialHubInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const param = searchParams.get("tab");
-  const tab: ComercialTab =
-    param === "cotizaciones"
-      ? "cotizaciones"
-      : param === "clientes"
-        ? "clientes"
-        : "ventas";
+  const storedTab = useSyncExternalStore(
+    subscribeComercialTab,
+    getComercialTabSnapshot,
+    getComercialTabServerSnapshot,
+  );
+  const urlTab = parseComercialTab(searchParams.get("tab"));
+  const tab: ComercialTab = urlTab ?? storedTab;
+
+  useEffect(() => {
+    if (urlTab && urlTab !== storedTab) {
+      persistComercialTab(urlTab);
+    }
+  }, [urlTab, storedTab]);
 
   const handleSelectTab = (next: ComercialTab) => {
+    persistComercialTab(next);
     router.replace(`/kore/comercial?tab=${next}`, { scroll: false });
   };
 
   return (
-    <div className="relative mx-auto flex w-full max-w-[1680px] flex-1 flex-col gap-4 px-2.5 pt-4 pb-8 sm:gap-5 sm:px-4 md:px-6 md:pt-6">
+    <div className="relative mx-auto flex w-full max-w-[1680px] flex-1 flex-col gap-4 px-2.5 pt-0 pb-8 sm:gap-5 sm:px-4 md:px-6 md:pt-2">
       {/* Encabezado */}
       <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
         <div className="min-w-0 flex-1 space-y-1">

@@ -40,6 +40,7 @@ import {
   koreTableSearchInputClass,
   koreTableToolbarGridClass,
   koreTableToolbarSectionClass,
+  KoreTableFillerRows,
   KoreTablePaginationFooter,
 } from "@/components/ui/kore-table";
 import type { SigetTablaPageSizeValue } from "@/components/ui/siget-tabla-page-size-select";
@@ -146,7 +147,7 @@ function ClienteFilaMenu({
         side="left"
         align="center"
         sideOffset={6}
-        className="z-[200] w-36 border-border bg-white p-1 opacity-100 dark:border-zinc-700 dark:bg-zinc-900"
+        className="z-[200] w-36 border-border bg-white p-1 opacity-100 dark:border-zinc-700 dark:bg-black"
       >
         <DropdownMenuItem
           className="cursor-pointer gap-2 px-2.5 py-2 font-semibold"
@@ -276,7 +277,7 @@ export default function ClientesDashboard({ embedded = false }: { embedded?: boo
       <div
         className={cn(
           "relative flex w-full flex-col gap-3 text-foreground sm:gap-5",
-          !embedded && "mx-auto max-w-[1680px] px-0 pt-3 pb-8 md:px-6 md:pt-6",
+          !embedded && "mx-auto max-w-[1680px] px-0 pt-0 pb-8 md:px-6 md:pt-2",
         )}
       >
         {!embedded ? (
@@ -425,112 +426,120 @@ export default function ClientesDashboard({ embedded = false }: { embedded?: boo
                           </td>
                         </tr>
                       ) : (
-                        paginatedClients.map((client, idx) => {
-                          const parsedPhone = parsePhoneNumber(
-                            client.telefono || "",
-                          );
-                          const matchedCountry = COUNTRIES.find(
-                            (c) => c.code === parsedPhone.countryCode,
-                          );
+                        <>
+                          {paginatedClients.map((client, idx) => {
+                            const parsedPhone = parsePhoneNumber(
+                              client.telefono || "",
+                            );
+                            const matchedCountry = COUNTRIES.find(
+                              (c) => c.code === parsedPhone.countryCode,
+                            );
 
-                          return (
-                            <tr key={client.id} className={koreTableBodyRowClass}>
-                              <td
-                                className={cn(
-                                  "w-0 whitespace-nowrap px-3 py-3.5 text-center font-medium tabular-nums text-muted-foreground",
-                                  koreTableCellDividerClass,
-                                )}
-                              >
-                                {rowOffset + idx + 1}
-                              </td>
-                              <td
-                                className={cn(
-                                  "px-4 py-3.5 font-semibold text-foreground",
-                                  koreTableCellDividerClass,
-                                )}
-                              >
-                                {client.nombre}
-                              </td>
-                              <td
-                                className={cn(
-                                  "w-0 whitespace-nowrap px-3 py-3.5 text-center font-mono tabular-nums text-foreground",
-                                  koreTableCellDividerClass,
-                                )}
-                              >
-                                {client.nit || "—"}
-                              </td>
-                              <td
-                                className={cn(
-                                  "w-0 whitespace-nowrap px-4 py-3.5",
-                                  koreTableCellDividerClass,
-                                )}
-                              >
-                                <div className="flex flex-col gap-0.5 text-xs">
-                                  {client.telefono ? (
-                                    <a
-                                      href={getWhatsAppLink(client.telefono)}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-emerald-500"
-                                      title="Abrir chat de WhatsApp"
-                                    >
-                                      <span>{matchedCountry?.flag || "🇬🇹"}</span>
-                                      <span className="tabular-nums">
-                                        {parsedPhone.localNumber}
+                            return (
+                              <tr key={client.id} className={koreTableBodyRowClass}>
+                                <td
+                                  className={cn(
+                                    "w-0 whitespace-nowrap px-3 py-3.5 text-center font-medium tabular-nums text-muted-foreground",
+                                    koreTableCellDividerClass,
+                                  )}
+                                >
+                                  {rowOffset + idx + 1}
+                                </td>
+                                <td
+                                  className={cn(
+                                    "px-4 py-3.5 font-semibold text-foreground",
+                                    koreTableCellDividerClass,
+                                  )}
+                                >
+                                  {client.nombre}
+                                </td>
+                                <td
+                                  className={cn(
+                                    "w-0 whitespace-nowrap px-3 py-3.5 text-center font-mono tabular-nums text-foreground",
+                                    koreTableCellDividerClass,
+                                  )}
+                                >
+                                  {client.nit || "—"}
+                                </td>
+                                <td
+                                  className={cn(
+                                    "w-0 whitespace-nowrap px-4 py-3.5",
+                                    koreTableCellDividerClass,
+                                  )}
+                                >
+                                  <div className="flex flex-col gap-0.5 text-xs">
+                                    {client.telefono ? (
+                                      <a
+                                        href={getWhatsAppLink(client.telefono)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-emerald-500"
+                                        title="Abrir chat de WhatsApp"
+                                      >
+                                        <span>{matchedCountry?.flag || "🇬🇹"}</span>
+                                        <span className="tabular-nums">
+                                          {parsedPhone.localNumber}
+                                        </span>
+                                      </a>
+                                    ) : null}
+                                    {client.correo ? (
+                                      <span className="truncate text-muted-foreground">
+                                        {client.correo}
                                       </span>
-                                    </a>
-                                  ) : null}
-                                  {client.correo ? (
-                                    <span className="truncate text-muted-foreground">
-                                      {client.correo}
-                                    </span>
-                                  ) : !client.telefono ? (
-                                    <span className="text-muted-foreground">—</span>
-                                  ) : null}
-                                </div>
-                              </td>
-                              <td
-                                className={cn(
-                                  "px-4 py-3.5 text-muted-foreground",
-                                  koreTableCellDividerClass,
-                                )}
-                              >
-                                {client.municipio && client.departamento
-                                  ? `${client.municipio}, ${client.departamento}`
-                                  : client.departamento || client.municipio || "—"}
-                              </td>
-                              <td
-                                className={cn(
-                                  sigetTablaCeldaBotonCompactClass,
-                                  koreTableCellDividerClass,
-                                )}
-                              >
-                                <div className={sigetTablaCeldaBotonCentrarClass}>
-                                  <button
-                                    type="button"
-                                    onClick={() => openClientDetails(client)}
-                                    className={cn(
-                                      sigetTablaAccionesMenuBotonClass,
-                                      "h-9 min-w-9 w-auto px-1.5 text-sm font-bold tabular-nums",
-                                    )}
-                                    aria-label={`Ver proyectos de ${client.nombre}`}
-                                  >
-                                    {client.proyectosCount}
-                                  </button>
-                                </div>
-                              </td>
-                              <td className={sigetTablaCeldaAccionesClass}>
-                                <div className={sigetTablaCeldaBotonCentrarClass}>
-                                  <ClienteFilaMenu
-                                    client={client}
-                                    onEdit={() => startEdit(client)}
-                                    onDelete={() => handleDelete(client)}
-                                  />
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })
+                                    ) : !client.telefono ? (
+                                      <span className="text-muted-foreground">—</span>
+                                    ) : null}
+                                  </div>
+                                </td>
+                                <td
+                                  className={cn(
+                                    "px-4 py-3.5 text-muted-foreground",
+                                    koreTableCellDividerClass,
+                                  )}
+                                >
+                                  {client.municipio && client.departamento
+                                    ? `${client.municipio}, ${client.departamento}`
+                                    : client.departamento || client.municipio || "—"}
+                                </td>
+                                <td
+                                  className={cn(
+                                    sigetTablaCeldaBotonCompactClass,
+                                    koreTableCellDividerClass,
+                                  )}
+                                >
+                                  <div className={sigetTablaCeldaBotonCentrarClass}>
+                                    <button
+                                      type="button"
+                                      onClick={() => openClientDetails(client)}
+                                      className={cn(
+                                        sigetTablaAccionesMenuBotonClass,
+                                        "h-9 min-w-9 w-auto px-1.5 text-sm font-bold tabular-nums",
+                                      )}
+                                      aria-label={`Ver proyectos de ${client.nombre}`}
+                                    >
+                                      {client.proyectosCount}
+                                    </button>
+                                  </div>
+                                </td>
+                                <td className={sigetTablaCeldaAccionesClass}>
+                                  <div className={sigetTablaCeldaBotonCentrarClass}>
+                                    <ClienteFilaMenu
+                                      client={client}
+                                      onEdit={() => startEdit(client)}
+                                      onDelete={() => handleDelete(client)}
+                                    />
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                          <KoreTableFillerRows
+                            pageSize={pageSize}
+                            renderedCount={paginatedClients.length}
+                            colCount={7}
+                            rowClassName="h-[64px]"
+                          />
+                        </>
                       )}
                     </tbody>
                   </table>

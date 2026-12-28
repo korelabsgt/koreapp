@@ -446,7 +446,7 @@ export async function registerOpportunityFollowUp(
       user_name: actorName,
       to_stage: existing.stage,
       next_followup_date: parsed.data.next_followup_date,
-      note: parsed.data.note?.trim() || "Llamada de seguimiento registrada",
+      note: parsed.data.note?.trim() || "Seguimiento registrado",
     };
 
     const patch: Record<string, unknown> = {

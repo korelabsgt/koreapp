@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type SigetTablaPageSizeValue = 15 | 30 | 45 | "all";
+export type SigetTablaPageSizeValue = 5 | 15 | 30 | 45 | "all";
 
 export const SIGET_TABLA_PAGE_SIZE_OPTIONS: {
   value: SigetTablaPageSizeValue;
   label: string;
 }[] = [
+  { value: 5, label: "5" },
   { value: 15, label: "15" },
   { value: 30, label: "30" },
   { value: 45, label: "45" },
@@ -52,7 +53,7 @@ export function SigetTablaPageSizeSelect({
         className={cn(
           "flex h-9 min-w-[5.25rem] cursor-pointer items-center justify-between gap-2 rounded-lg border border-zinc-200/80 bg-white px-2.5 text-sm font-bold text-foreground transition-colors",
           "hover:border-zinc-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25",
-          "dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600 dark:focus-visible:ring-primary/30",
+          "dark:border-zinc-700 dark:bg-black dark:hover:border-zinc-600 dark:focus-visible:ring-primary/30",
           open &&
             "border-primary/40 ring-2 ring-primary/20 dark:border-primary/40 dark:ring-primary/25",
         )}
@@ -73,7 +74,7 @@ export function SigetTablaPageSizeSelect({
           aria-label="Filas por página"
           className={cn(
             "absolute bottom-full left-0 z-[200] mb-1.5 min-w-full overflow-hidden rounded-xl border border-zinc-200/80 bg-white py-1 opacity-100 shadow-lg",
-            "dark:border-zinc-700 dark:bg-zinc-900",
+            "dark:border-zinc-700 dark:bg-black",
           )}
         >
           {SIGET_TABLA_PAGE_SIZE_OPTIONS.map((opt) => {

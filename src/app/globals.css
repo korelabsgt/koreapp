@@ -253,24 +253,24 @@ select option {
   outline: none !important;
 }
 
-/* Custom Scrollbar Styles */
+/* Ocultar barras de scroll en todo el sistema manteniendo el scroll funcional */
+*,
+*::before,
+*::after,
+html,
+body,
+.custom-scrollbar {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE / Edge legacy */
+}
+
+*::-webkit-scrollbar,
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
 .custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(183, 73, 78, 0.35); /* Subtle primary color tint */
-  border-radius: 9999px;
-  transition: background 0.2s ease;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(183, 73, 78, 0.6);
+  display: none; /* Chrome / Safari / Opera */
+  width: 0;
+  height: 0;
 }
 
 

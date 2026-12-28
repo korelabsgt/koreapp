@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,8 +8,11 @@ import { addBusinessDays, format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
   ArrowLeft,
+  CalendarCheck,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronsUpDown,
   GitBranch,
   GripVertical,
@@ -18,7 +21,6 @@ import {
   List,
   Loader2,
   Pencil,
-  PhoneCall,
   Plus,
   Search,
   Trash2,
@@ -26,17 +28,19 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import {
+  CalendarCheck as CalendarCheckIcon,
+  CalendarClock as CalendarClockIcon,
   CheckCheck,
   CircleCheck,
   CircleX,
   Clock as ClockIcon,
+  Ellipsis as EllipsisIcon,
+  EllipsisVertical as EllipsisVerticalIcon,
   FileText,
   GitBranch as GitBranchIcon,
   History as HistoryIcon,
   MessageSquare,
   MessagesSquare,
-  Phone as PhoneIcon,
-  PhoneCall as PhoneCallIcon,
   Send,
   TrendingUp as TrendingUpIcon,
   UserCheck,
@@ -71,7 +75,10 @@ import {
   koreTableCardShellClass,
   koreTableCellDividerClass,
   koreTableHeadRowClass,
+  KoreTableFillerRows,
+  KoreTablePaginationFooter,
 } from "@/components/ui/kore-table";
+import type { SigetTablaPageSizeValue } from "@/components/ui/siget-tabla-page-size-select";
 import {
   OPPORTUNITY_STAGES,
   formatCurrency,
@@ -122,6 +129,19 @@ const STAGE_COUNT_BADGE: Record<OpportunityStage, string> = {
   Perdido: "border-destructive/40 bg-destructive/15 text-destructive",
 };
 
+const STAGE_SELECTED_OPTION: Record<OpportunityStage, string> = {
+  Prospecto:
+    "bg-blue-500/20 text-blue-700 ring-1 ring-inset ring-blue-500/45 dark:bg-blue-500/25 dark:text-blue-100 dark:ring-blue-400/55",
+  "Propuesta enviada":
+    "bg-sky-500/20 text-sky-700 ring-1 ring-inset ring-sky-500/45 dark:bg-sky-500/25 dark:text-sky-100 dark:ring-sky-400/55",
+  Negociación:
+    "bg-amber-500/20 text-amber-700 ring-1 ring-inset ring-amber-500/45 dark:bg-amber-500/25 dark:text-amber-100 dark:ring-amber-400/55",
+  Ganado:
+    "bg-emerald-500/20 text-emerald-700 ring-1 ring-inset ring-emerald-500/45 dark:bg-emerald-500/25 dark:text-emerald-100 dark:ring-emerald-400/55",
+  Perdido:
+    "bg-destructive/20 text-destructive ring-1 ring-inset ring-destructive/45 dark:bg-destructive/25 dark:text-red-100 dark:ring-red-400/55",
+};
+
 const STAGE_ICONS: Record<
   OpportunityStage,
   { from: IconNode; to: IconNode; color: string }
@@ -161,21 +181,10 @@ function formatSeguimientoDate(dateStr: string): string {
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
-function formatShortStageDate(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const trimmed = iso.trim();
-  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
-    ? new Date(`${trimmed}T12:00:00`)
-    : new Date(trimmed);
-  if (Number.isNaN(parsed.getTime())) return "";
-  const raw = format(parsed, "eee dd/MM/yy", { locale: es }).replace(".", "");
-  return raw.charAt(0).toUpperCase() + raw.slice(1);
-}
-
 function formatActivityDateTime(iso: string): string {
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso;
-  const raw = format(parsed, "eee dd/MM/yy · HH:mm", { locale: es }).replace(".", "");
+  const raw = format(parsed, "eee dd/MM/yy · h:mm a", { locale: es }).replace(".", "");
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
@@ -185,6 +194,50 @@ function isSeguimientoVencido(opp: CrmOpportunity): boolean {
   const dateKey = opp.expected_close_date.trim().slice(0, 10);
   const todayKey = format(new Date(), "yyyy-MM-dd");
   return /^\d{4}-\d{2}-\d{2}$/.test(dateKey) && dateKey < todayKey;
+}
+
+const HISTORY_PAGE_SIZE = 10;
+
+type VentasViewMode = "board" | "list";
+
+const VENTAS_VIEW_MODE_STORAGE_KEY = "kore.ventas.viewMode";
+const viewModeListeners = new Set<() => void>();
+
+function subscribeViewMode(callback: () => void): () => void {
+  viewModeListeners.add(callback);
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === VENTAS_VIEW_MODE_STORAGE_KEY) {
+      callback();
+    }
+  };
+  window.addEventListener("storage", handleStorage);
+  return () => {
+    viewModeListeners.delete(callback);
+    window.removeEventListener("storage", handleStorage);
+  };
+}
+
+function getViewModeSnapshot(): VentasViewMode {
+  try {
+    return window.localStorage.getItem(VENTAS_VIEW_MODE_STORAGE_KEY) === "list"
+      ? "list"
+      : "board";
+  } catch {
+    return "board";
+  }
+}
+
+function getViewModeServerSnapshot(): VentasViewMode {
+  return "board";
+}
+
+function persistViewMode(next: VentasViewMode): void {
+  try {
+    window.localStorage.setItem(VENTAS_VIEW_MODE_STORAGE_KEY, next);
+  } catch {
+    // Ignore storage errors (e.g. private browsing quota)
+  }
+  viewModeListeners.forEach((listener) => listener());
 }
 
 const EMPTY_FORM: OppFormState = {
@@ -226,8 +279,6 @@ function StagePopover({
           type="button"
           onMouseEnter={() => setTriggerHovered(true)}
           onMouseLeave={() => setTriggerHovered(false)}
-          onFocus={() => setTriggerHovered(true)}
-          onBlur={() => setTriggerHovered(false)}
           aria-label={`Cambiar etapa (actual: ${STAGE_LABELS[value]})`}
           className={cn(
             "flex cursor-pointer items-center justify-between gap-1.5 border border-zinc-300 bg-white text-left font-medium text-foreground transition-colors hover:bg-accent/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-zinc-700/80 dark:bg-zinc-950/60",
@@ -260,6 +311,7 @@ function StagePopover({
         side="bottom"
         align={align}
         sideOffset={4}
+        onOpenAutoFocus={(e) => e.preventDefault()}
         className="w-(--radix-popover-trigger-width) overflow-hidden rounded-xl border border-border bg-white p-1.5 shadow-xl dark:border-zinc-700 dark:bg-black"
       >
         <div className="flex flex-col gap-0.5">
@@ -272,8 +324,6 @@ function StagePopover({
                 type="button"
                 onMouseEnter={() => setHoveredStage(st)}
                 onMouseLeave={() => setHoveredStage(null)}
-                onFocus={() => setHoveredStage(st)}
-                onBlur={() => setHoveredStage(null)}
                 onClick={() => {
                   onChange(st);
                   setOpen(false);
@@ -281,7 +331,7 @@ function StagePopover({
                 className={cn(
                   "flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-semibold whitespace-nowrap transition-colors",
                   isSelected
-                    ? "bg-primary/10 text-foreground"
+                    ? STAGE_SELECTED_OPTION[st]
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground dark:hover:bg-zinc-800",
                 )}
               >
@@ -296,7 +346,9 @@ function StagePopover({
                   />
                   <span>{STAGE_LABELS[st]}</span>
                 </span>
-                {isSelected ? <Check className="size-3.5 shrink-0 text-primary" /> : null}
+                {isSelected ? (
+                  <Check className={cn("size-3.5 shrink-0", STAGE_TEXT_COLOR[st])} />
+                ) : null}
               </button>
             );
           })}
@@ -357,6 +409,7 @@ function StageFilterPopover({
         side="bottom"
         align="start"
         sideOffset={4}
+        onOpenAutoFocus={(e) => e.preventDefault()}
         className="w-(--radix-popover-trigger-width) overflow-hidden rounded-xl border border-border bg-white p-1.5 shadow-xl dark:border-zinc-700 dark:bg-black"
       >
         <div className="flex flex-col gap-0.5">
@@ -369,7 +422,7 @@ function StageFilterPopover({
             className={cn(
               "flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors",
               value === "all"
-                ? "bg-primary/10 text-foreground"
+                ? "bg-primary/20 text-foreground ring-1 ring-inset ring-primary/50 dark:bg-primary/25 dark:text-white dark:ring-primary/60"
                 : "text-muted-foreground hover:bg-secondary hover:text-foreground dark:hover:bg-zinc-800",
             )}
           >
@@ -392,7 +445,7 @@ function StageFilterPopover({
                 className={cn(
                   "flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-semibold whitespace-nowrap transition-colors",
                   isSelected
-                    ? "bg-primary/10 text-foreground"
+                    ? STAGE_SELECTED_OPTION[st]
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground dark:hover:bg-zinc-800",
                 )}
               >
@@ -407,10 +460,117 @@ function StageFilterPopover({
                   />
                   <span>{STAGE_LABELS[st]}</span>
                 </span>
-                {isSelected ? <Check className="size-3.5 shrink-0 text-primary" /> : null}
+                {isSelected ? (
+                  <Check className={cn("size-3.5 shrink-0", STAGE_TEXT_COLOR[st])} />
+                ) : null}
               </button>
             );
           })}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function OpportunityActionsPopover({
+  oppTitle,
+  canFollowUp,
+  canDelete,
+  onFollowUp,
+  onHistory,
+  onEdit,
+  onDelete,
+}: {
+  oppTitle: string;
+  canFollowUp: boolean;
+  canDelete: boolean;
+  onFollowUp: () => void;
+  onHistory: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          title="Acciones"
+          aria-label={`Acciones de ${oppTitle}`}
+          className={cn(
+            "inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-zinc-300 bg-white text-muted-foreground transition-colors hover:border-zinc-400 hover:bg-zinc-100 hover:text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400/30 dark:border-zinc-700/80 dark:bg-zinc-950/60 dark:hover:border-zinc-600 dark:hover:bg-zinc-800",
+            open && "border-zinc-400 bg-zinc-100 text-foreground dark:border-zinc-500 dark:bg-zinc-800 dark:text-foreground",
+          )}
+        >
+          <MorphHoverIcon
+            from={EllipsisVerticalIcon}
+            to={EllipsisIcon}
+            hovered={open}
+            size={15}
+            spring="snappy"
+          />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        side="left"
+        align="center"
+        sideOffset={6}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        className="w-44 overflow-hidden rounded-xl border border-border bg-white p-1.5 shadow-xl dark:border-zinc-700 dark:bg-black"
+      >
+        <div className="flex flex-col gap-0.5">
+          {canFollowUp ? (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onFollowUp();
+              }}
+              className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-400"
+            >
+              <CalendarCheck className="size-3.5 shrink-0 text-emerald-500" />
+              <span>Seguimiento</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onHistory();
+            }}
+            className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-violet-500/15 hover:text-violet-600 dark:hover:text-violet-400"
+          >
+            <History className="size-3.5 shrink-0 text-violet-500" />
+            <span>Bitácora</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onEdit();
+            }}
+            className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-amber-500/15 hover:text-amber-600 dark:hover:text-amber-400"
+          >
+            <Pencil className="size-3.5 shrink-0 text-amber-500" />
+            <span>Editar</span>
+          </button>
+          {canDelete ? (
+            <>
+              <div className="my-1 h-px bg-border/70 dark:bg-zinc-800" />
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onDelete();
+                }}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold text-destructive transition-colors hover:bg-destructive/15"
+              >
+                <Trash2 className="size-3.5 shrink-0" />
+                <span>Eliminar</span>
+              </button>
+            </>
+          ) : null}
         </div>
       </PopoverContent>
     </Popover>
@@ -527,8 +687,14 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
   const currency = organization?.currency || "GTQ";
   const queryClient = useQueryClient();
 
-  const [viewMode, setViewMode] = useState<"board" | "list">("board");
+  const viewMode = useSyncExternalStore(
+    subscribeViewMode,
+    getViewModeSnapshot,
+    getViewModeServerSnapshot,
+  );
   const [stageFilter, setStageFilter] = useState<OpportunityStage | "all">("all");
+  const [listPageSize, setListPageSize] = useState<SigetTablaPageSizeValue>(15);
+  const [listPage, setListPage] = useState(1);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogHovered, setDialogHovered] = useState(false);
   const [editing, setEditing] = useState<CrmOpportunity | null>(null);
@@ -538,7 +704,19 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
   const [dragOverStage, setDragOverStage] = useState<OpportunityStage | null>(null);
   const [expandedStage, setExpandedStage] = useState<OpportunityStage | null>(null);
   const [historyOppId, setHistoryOppId] = useState<string | null>(null);
+  const [historyPage, setHistoryPage] = useState(0);
   const [historyHovered, setHistoryHovered] = useState(false);
+  const [hoveredHistoryEntryId, setHoveredHistoryEntryId] = useState<string | null>(null);
+  const [expandedHistoryEntryId, setExpandedHistoryEntryId] = useState<string | null>(null);
+  const [isMobileHistory, setIsMobileHistory] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const sync = () => setIsMobileHistory(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   const [followUpOpp, setFollowUpOpp] = useState<CrmOpportunity | null>(null);
   const [followUpDate, setFollowUpDate] = useState("");
   const [followUpNote, setFollowUpNote] = useState("");
@@ -567,6 +745,16 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
       return (b.created_at || "").localeCompare(a.created_at || "");
     });
   }, [opportunities, stageFilter]);
+
+  const listShowAll = listPageSize === "all";
+  const listTotalPages = listShowAll
+    ? 1
+    : Math.max(1, Math.ceil(filtered.length / listPageSize));
+  const listPageSafe = listShowAll ? 1 : Math.min(listPage, listTotalPages);
+  const listRowOffset = listShowAll ? 0 : (listPageSafe - 1) * listPageSize;
+  const paginatedFiltered = listShowAll
+    ? filtered
+    : filtered.slice(listRowOffset, listRowOffset + listPageSize);
 
   const historyOpp = useMemo(
     () =>
@@ -607,6 +795,13 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
     setDialogOpen(true);
   };
 
+  const openHistory = (id: string) => {
+    setHistoryOppId(id);
+    setHistoryPage(0);
+    setHistoryHovered(false);
+    setExpandedHistoryEntryId(null);
+  };
+
   const openFollowUp = (opp: CrmOpportunity) => {
     setFollowUpOpp(opp);
     setFollowUpDate(getDefaultFollowUpDate());
@@ -628,7 +823,7 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
       toast.error(res.error);
       return;
     }
-    toast.success("Llamada registrada · Próximo seguimiento actualizado.");
+    toast.success("Seguimiento registrado · Próxima fecha actualizada.");
     setFollowUpOpp(null);
     setFollowUpHovered(false);
     await Promise.all([
@@ -765,7 +960,7 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
     <div
       className={cn(
         "relative flex w-full flex-col gap-3 text-foreground sm:gap-5",
-        !embedded && "mx-auto max-w-[1680px] px-0 pt-3 pb-8 md:px-6 md:pt-6",
+        !embedded && "mx-auto max-w-[1680px] px-0 pt-0 pb-8 md:px-6 md:pt-2",
       )}
     >
       {!embedded ? (
@@ -789,7 +984,7 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
           <div className="flex flex-wrap items-center gap-3">
             <Tabs
               value={viewMode}
-              onValueChange={(v) => setViewMode(v as "board" | "list")}
+              onValueChange={(v) => persistViewMode(v as VentasViewMode)}
             >
               <TabsList className="w-auto">
                 <TabsTrigger value="board" className="px-3 py-2">
@@ -829,7 +1024,7 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
                         <button
                           key={id}
                           type="button"
-                          onClick={() => setViewMode(id)}
+                          onClick={() => persistViewMode(id)}
                           className={cn(
                             "relative inline-flex h-full cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-bold normal-case transition-colors sm:px-3 sm:text-xs",
                             active
@@ -857,7 +1052,10 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
                   <div className="hidden sm:block">
                     <StageFilterPopover
                       value={stageFilter}
-                      onChange={setStageFilter}
+                      onChange={(next) => {
+                        setStageFilter(next);
+                        setListPage(1);
+                      }}
                     />
                   </div>
                 ) : null}
@@ -879,7 +1077,10 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
               <div className="sm:hidden">
                 <StageFilterPopover
                   value={stageFilter}
-                  onChange={setStageFilter}
+                  onChange={(next) => {
+                    setStageFilter(next);
+                    setListPage(1);
+                  }}
                 />
               </div>
             ) : null}
@@ -1064,19 +1265,19 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
                                         <button
                                           type="button"
                                           onClick={() => openFollowUp(opp)}
-                                          title="Registrar llamada de seguimiento"
-                                          aria-label={`Registrar llamada de seguimiento para ${opp.title}`}
+                                          title="Registrar seguimiento"
+                                          aria-label={`Registrar seguimiento para ${opp.title}`}
                                           className="flex size-7 cursor-pointer items-center justify-center rounded-lg border border-emerald-500/35 bg-white text-emerald-500 transition-colors hover:bg-emerald-500/10 dark:bg-zinc-900"
                                         >
-                                          <PhoneCall className="size-3.5" />
+                                          <CalendarCheck className="size-3.5" />
                                         </button>
                                       ) : null}
                                       <button
                                         type="button"
-                                        onClick={() => setHistoryOppId(opp.id)}
+                                        onClick={() => openHistory(opp.id)}
                                         title="Ver bitácora"
                                         aria-label={`Ver bitácora de ${opp.title}`}
-                                        className="flex size-7 cursor-pointer items-center justify-center rounded-lg border border-border/80 bg-white text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary dark:border-zinc-800 dark:bg-zinc-900"
+                                        className="flex size-7 cursor-pointer items-center justify-center rounded-lg border border-violet-500/35 bg-white text-violet-500 transition-colors hover:bg-violet-500/10 dark:bg-zinc-900"
                                       >
                                         <History className="size-3.5" />
                                       </button>
@@ -1085,7 +1286,7 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
                                         onClick={() => openEdit(opp)}
                                         title="Editar"
                                         aria-label={`Editar ${opp.title}`}
-                                        className="flex size-7 cursor-pointer items-center justify-center rounded-lg border border-border/80 bg-white text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary dark:border-zinc-800 dark:bg-zinc-900"
+                                        className="flex size-7 cursor-pointer items-center justify-center rounded-lg border border-amber-500/35 bg-white text-amber-500 transition-colors hover:bg-amber-500/10 dark:bg-zinc-900"
                                       >
                                         <Pencil className="size-3.5" />
                                       </button>
@@ -1168,7 +1369,7 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
               })}
             </div>
           ) : (
-            <div className={cn("relative", koreTableCardShellClass)}>
+            <div className={cn("relative flex w-full min-w-0 flex-col", koreTableCardShellClass)}>
               <div
                 aria-hidden
                 className="pointer-events-none absolute inset-x-0 top-0 z-10 h-5 rounded-t-2xl border-t-[5px] border-t-primary [mask-image:linear-gradient(to_right,rgba(0,0,0,0.35),black_18%,black_82%,rgba(0,0,0,0.35))]"
@@ -1177,9 +1378,18 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
                 <GitBranch className="size-3.5 text-primary" />
                 Oportunidades ({filtered.length})
               </div>
-              <div className="custom-scrollbar max-h-[calc(100vh-300px)] overflow-auto">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead className="sticky top-0 z-10">
+              <div className="w-full min-w-0 overflow-x-auto">
+                <table className="w-full min-w-[820px] table-fixed border-collapse text-left text-xs">
+                  <colgroup>
+                    <col />
+                    <col />
+                    <col />
+                    <col className="w-[172px]" />
+                    <col className="w-[124px]" />
+                    <col className="w-[122px]" />
+                    <col className="w-[56px]" />
+                  </colgroup>
+                  <thead className="sticky top-0 z-10 bg-white dark:bg-black">
                     <tr className={koreTableHeadRowClass}>
                       <th className={cn("px-3 py-2 text-center text-[10px]", koreTableCellDividerClass)}>
                         Oportunidad
@@ -1190,128 +1400,132 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
                       <th className={cn("px-3 py-2 text-center text-[10px]", koreTableCellDividerClass)}>
                         Encargado
                       </th>
-                      <th className={cn("px-3 py-2 text-center text-[10px]", koreTableCellDividerClass)}>
+                      <th className={cn("whitespace-nowrap px-2.5 py-2 text-center text-[10px]", koreTableCellDividerClass)}>
                         Etapa
                       </th>
-                      <th className={cn("px-3 py-2 text-center text-[10px]", koreTableCellDividerClass)}>
+                      <th className={cn("whitespace-nowrap px-2.5 py-2 text-center text-[10px]", koreTableCellDividerClass)}>
                         Seguimiento
                       </th>
-                      <th className={cn("px-3 py-2 text-center text-[10px]", koreTableCellDividerClass)}>
+                      <th className={cn("whitespace-nowrap px-2.5 py-2 text-center text-[10px]", koreTableCellDividerClass)}>
                         Monto est.
                       </th>
-                      <th className="px-3 py-2 text-center text-[10px]">Acciones</th>
+                      <th className="whitespace-nowrap px-2 py-2 text-center text-[10px]">
+                        Acc.
+                      </th>
                     </tr>
                   </thead>
-                  <tbody>
-                    {filtered.map((opp) => (
-                      <tr key={opp.id} className={koreTableBodyRowClass}>
-                        <td className={cn("px-3 py-2 font-bold text-foreground", koreTableCellDividerClass)}>
-                          {opp.title}
-                        </td>
-                        <td className={cn("px-3 py-2 text-muted-foreground", koreTableCellDividerClass)}>
-                          {opp.cliente?.nombre || "—"}
-                        </td>
-                        <td className={cn("whitespace-nowrap px-3 py-2 text-muted-foreground", koreTableCellDividerClass)}>
-                          {opp.owner?.nombre || "Sin asignar"}
-                        </td>
-                        <td className={cn("px-3 py-2 text-center", koreTableCellDividerClass)}>
-                          <div className="inline-flex flex-col items-center">
-                            <StagePopover
-                              value={opp.stage}
-                              onChange={(nextStage) =>
-                                void handleMoveStage(opp.id, nextStage)
-                              }
-                              align="center"
-                              compact
-                            />
-                            {opp.stage_changed_at ? (
-                              <p className="mt-1 text-[10px] tabular-nums text-muted-foreground">
-                                Cambio: {formatShortStageDate(opp.stage_changed_at)}
-                              </p>
-                            ) : null}
-                          </div>
-                        </td>
-                        <td className={cn("whitespace-nowrap px-3 py-2 text-center tabular-nums", koreTableCellDividerClass)}>
-                          {opp.expected_close_date ? (
-                            <span
-                              className={cn(
-                                "inline-flex items-center gap-1.5",
-                                isSeguimientoVencido(opp)
-                                  ? "font-bold text-destructive"
-                                  : "text-muted-foreground",
-                              )}
-                            >
-                              {isSeguimientoVencido(opp) ? (
-                                <span
-                                  title="Seguimiento vencido"
-                                  className="relative flex size-2 shrink-0"
-                                >
-                                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" />
-                                  <span className="relative inline-flex size-2 rounded-full bg-destructive" />
-                                </span>
-                              ) : null}
-                              {formatSeguimientoDate(opp.expected_close_date)}
-                            </span>
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                        <td className={cn("px-3 py-2 text-right font-bold tabular-nums text-primary", koreTableCellDividerClass)}>
-                          {formatCurrency(opp.estimated_amount, currency)}
-                        </td>
-                        <td className="px-3 py-2 text-center">
-                          <div className="inline-flex items-center gap-1">
-                            {ACTIVE_FOLLOWUP_STAGES.has(opp.stage) ? (
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                onClick={() => openFollowUp(opp)}
-                                title="Registrar llamada de seguimiento"
-                                aria-label={`Registrar llamada de seguimiento para ${opp.title}`}
-                                className="size-7 rounded-lg border-emerald-500/35 text-emerald-500 hover:bg-emerald-500/10"
-                              >
-                                <PhoneCall className="size-3" />
-                              </Button>
-                            ) : null}
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              onClick={() => setHistoryOppId(opp.id)}
-                              title="Ver bitácora"
-                              aria-label={`Ver bitácora de ${opp.title}`}
-                              className="size-7 rounded-lg"
-                            >
-                              <History className="size-3" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              onClick={() => openEdit(opp)}
-                              title="Editar"
-                              aria-label={`Editar ${opp.title}`}
-                              className="size-7 rounded-lg"
-                            >
-                              <Pencil className="size-3" />
-                            </Button>
-                            {isSuper ? (
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                onClick={() => void handleDelete(opp)}
-                                title="Eliminar"
-                                aria-label={`Eliminar ${opp.title}`}
-                                className="size-7 rounded-lg text-destructive hover:bg-destructive/10"
-                              >
-                                <Trash2 className="size-3" />
-                              </Button>
-                            ) : null}
-                          </div>
+                  <tbody className="bg-white dark:bg-black">
+                    {paginatedFiltered.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={7}
+                          className="px-4 py-14 text-center text-sm font-semibold text-muted-foreground"
+                        >
+                          Sin oportunidades en esta etapa.
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      <>
+                        {paginatedFiltered.map((opp) => (
+                          <tr
+                            key={opp.id}
+                            className={cn(
+                              koreTableBodyRowClass,
+                              "bg-white dark:bg-black dark:hover:bg-zinc-900",
+                            )}
+                          >
+                            <td
+                              title={opp.title}
+                              className={cn("truncate px-3 py-2 font-bold text-foreground", koreTableCellDividerClass)}
+                            >
+                              {opp.title}
+                            </td>
+                            <td
+                              title={opp.cliente?.nombre || "—"}
+                              className={cn("truncate px-3 py-2 text-muted-foreground", koreTableCellDividerClass)}
+                            >
+                              {opp.cliente?.nombre || "—"}
+                            </td>
+                            <td
+                              title={opp.owner?.nombre || "Sin asignar"}
+                              className={cn("truncate px-3 py-2 text-muted-foreground", koreTableCellDividerClass)}
+                            >
+                              {opp.owner?.nombre || "Sin asignar"}
+                            </td>
+                            <td className={cn("px-2.5 py-2 text-center", koreTableCellDividerClass)}>
+                              <StagePopover
+                                value={opp.stage}
+                                onChange={(nextStage) =>
+                                  void handleMoveStage(opp.id, nextStage)
+                                }
+                                align="center"
+                                compact
+                              />
+                            </td>
+                            <td className={cn("whitespace-nowrap px-2.5 py-2 text-center tabular-nums", koreTableCellDividerClass)}>
+                              {opp.expected_close_date ? (
+                                <span
+                                  className={cn(
+                                    "inline-flex items-center gap-1.5",
+                                    isSeguimientoVencido(opp)
+                                      ? "font-bold text-destructive"
+                                      : "text-muted-foreground",
+                                  )}
+                                >
+                                  {isSeguimientoVencido(opp) ? (
+                                    <span
+                                      title="Seguimiento vencido"
+                                      className="relative flex size-2 shrink-0"
+                                    >
+                                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" />
+                                      <span className="relative inline-flex size-2 rounded-full bg-destructive" />
+                                    </span>
+                                  ) : null}
+                                  {formatSeguimientoDate(opp.expected_close_date)}
+                                </span>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                            <td className={cn("whitespace-nowrap px-2.5 py-2 text-right font-bold tabular-nums text-primary", koreTableCellDividerClass)}>
+                              {formatCurrency(opp.estimated_amount, currency)}
+                            </td>
+                            <td className="px-2 py-2 text-center">
+                              <OpportunityActionsPopover
+                                oppTitle={opp.title}
+                                canFollowUp={ACTIVE_FOLLOWUP_STAGES.has(opp.stage)}
+                                canDelete={isSuper}
+                                onFollowUp={() => openFollowUp(opp)}
+                                onHistory={() => openHistory(opp.id)}
+                                onEdit={() => openEdit(opp)}
+                                onDelete={() => void handleDelete(opp)}
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                        <KoreTableFillerRows
+                          pageSize={listPageSize}
+                          renderedCount={paginatedFiltered.length}
+                          colCount={7}
+                          rowClassName="h-[53px]"
+                        />
+                      </>
+                    )}
                   </tbody>
                 </table>
               </div>
+              {filtered.length > 0 ? (
+                <KoreTablePaginationFooter
+                  pageSize={listPageSize}
+                  onPageSizeChange={(next) => {
+                    setListPageSize(next);
+                    setListPage(1);
+                  }}
+                  page={listPageSafe}
+                  totalPages={listTotalPages}
+                  onPageChange={setListPage}
+                />
+              ) : null}
             </div>
           )}
         </div>
@@ -1487,7 +1701,7 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
           showCloseButton={false}
           onMouseEnter={() => setHistoryHovered(true)}
           onMouseLeave={() => setHistoryHovered(false)}
-          className="gap-0 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-0 shadow-2xl shadow-black/50 dark:border-zinc-800 dark:bg-zinc-900 sm:max-w-lg"
+          className="gap-0 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-0 shadow-2xl shadow-black/50 dark:border-zinc-800 dark:bg-zinc-900 sm:max-w-4xl"
         >
           <DialogHeader className="border-b border-zinc-200 px-5 py-3.5 text-left dark:border-zinc-800">
             <div className="flex items-center justify-between gap-3">
@@ -1529,132 +1743,254 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
           </DialogHeader>
 
           {historyOpp ? (
-            <div className="flex min-h-0 flex-1 flex-col">
-              <div className="custom-scrollbar flex-1 space-y-4 overflow-y-auto px-5 py-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-zinc-50/70 px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-950/60">
-                  <div className="inline-flex items-center gap-2 text-xs font-bold text-foreground">
-                    <MorphHoverIcon
-                      from={STAGE_ICONS[historyOpp.stage].from}
-                      to={STAGE_ICONS[historyOpp.stage].to}
-                      size={15}
-                      color={STAGE_ICONS[historyOpp.stage].color}
-                      spring="snappy"
-                    />
-                    <span>{STAGE_LABELS[historyOpp.stage]}</span>
-                  </div>
-                  {historyOpp.stage_changed_at ? (
-                    <span className="text-[11px] tabular-nums text-muted-foreground">
-                      Último cambio: {formatShortStageDate(historyOpp.stage_changed_at)}
-                    </span>
-                  ) : null}
-                </div>
+            (() => {
+              const entries = [...(historyOpp.activity_log || [])].reverse();
+              const displayEntries: OpportunityActivityEntry[] =
+                entries.length > 0
+                  ? entries
+                  : [
+                      {
+                        id: `fallback-${historyOpp.id}`,
+                        type: "created",
+                        at: historyOpp.created_at,
+                        user_name: historyOpp.owner?.nombre || null,
+                        to_stage: historyOpp.stage,
+                        note: "Oportunidad creada",
+                      },
+                    ];
 
-                {(() => {
-                  const entries = [...(historyOpp.activity_log || [])].reverse();
-                  const displayEntries: OpportunityActivityEntry[] =
-                    entries.length > 0
-                      ? entries
-                      : [
-                          {
-                            id: `fallback-${historyOpp.id}`,
-                            type: "created",
-                            at: historyOpp.created_at,
-                            user_name: historyOpp.owner?.nombre || null,
-                            to_stage: historyOpp.stage,
-                            note: "Oportunidad creada",
-                          },
-                        ];
+              const pageSize = isMobileHistory ? 5 : HISTORY_PAGE_SIZE;
+              const totalPages = Math.max(
+                1,
+                Math.ceil(displayEntries.length / pageSize),
+              );
+              const safePage = Math.min(historyPage, totalPages - 1);
+              const pageEntries = displayEntries.slice(
+                safePage * pageSize,
+                safePage * pageSize + pageSize,
+              );
+              const col1 = pageEntries.slice(0, 5);
+              const col2 = pageEntries.slice(5, 10);
 
-                  return (
-                    <ol className="relative space-y-3 pl-5">
-                      <span
-                        aria-hidden
-                        className="absolute top-2 bottom-2 left-[7px] w-px bg-border dark:bg-zinc-800"
-                      />
-                      {displayEntries.map((entry) => {
-                        const dotColor =
-                          entry.type === "stage_change"
-                            ? "bg-primary"
-                            : entry.type === "followup_call"
-                              ? "bg-amber-500"
-                              : entry.type === "created"
-                                ? "bg-emerald-500"
-                                : "bg-sky-500";
-                        const description =
-                          entry.type === "stage_change" &&
-                          entry.from_stage &&
-                          entry.to_stage
-                            ? `${STAGE_LABELS[entry.from_stage]} → ${STAGE_LABELS[entry.to_stage]}`
-                            : entry.type === "followup_call"
-                              ? "Llamada de seguimiento"
-                              : entry.type === "created" && entry.to_stage
-                                ? `Creada en ${STAGE_LABELS[entry.to_stage]}`
-                                : entry.note || "Datos actualizados";
-                        const showNote =
-                          entry.type === "followup_call" &&
-                          entry.note &&
-                          entry.note !== "Llamada de seguimiento registrada";
+              const renderEntry = (entry: OpportunityActivityEntry) => {
+                const entryStage = entry.to_stage || historyOpp.stage;
+                const stageIcon = STAGE_ICONS[entryStage];
+                const stageTextColor = STAGE_TEXT_COLOR[entryStage];
+                const isEntryHovered = hoveredHistoryEntryId === entry.id;
+                const description =
+                  entry.type === "stage_change" &&
+                  entry.from_stage &&
+                  entry.to_stage
+                    ? `${STAGE_LABELS[entry.from_stage]} → ${STAGE_LABELS[entry.to_stage]}`
+                    : entry.type === "followup_call"
+                      ? "Seguimiento registrado"
+                      : entry.type === "created" && entry.to_stage
+                        ? `Creada en ${STAGE_LABELS[entry.to_stage]}`
+                        : entry.note || "Datos actualizados";
+                const showNote =
+                  entry.type === "followup_call" &&
+                  entry.note &&
+                  entry.note !== "Seguimiento registrado" &&
+                  entry.note !== "Llamada de seguimiento registrada";
+                const isNoteExpanded = expandedHistoryEntryId === entry.id;
+                const hiddenByExpandedNote =
+                  expandedHistoryEntryId !== null && !isNoteExpanded;
 
-                        return (
-                          <li key={entry.id} className="relative">
-                            <span
-                              aria-hidden
-                              className={cn(
-                                "absolute top-1.5 -left-5 size-3.5 rounded-full ring-4 ring-white dark:ring-zinc-900",
-                                dotColor,
-                              )}
-                            />
-                            <div className="rounded-xl border border-border/70 bg-zinc-50/60 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950/50">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
-                                  {entry.type === "followup_call" ? (
-                                    <PhoneCall className="size-3 text-amber-500" />
-                                  ) : null}
-                                  <span>{description}</span>
-                                </p>
-                                <span className="text-[10px] font-medium tabular-nums text-muted-foreground">
-                                  {formatActivityDateTime(entry.at)}
-                                </span>
-                              </div>
-                              {showNote ? (
-                                <p className="mt-1 text-[11px] text-foreground/85">
-                                  {entry.note}
-                                </p>
-                              ) : null}
-                              {entry.next_followup_date ? (
-                                <p className="mt-1 text-[10px] font-semibold text-violet-500 dark:text-violet-400">
-                                  Próximo seguimiento:{" "}
-                                  {formatSeguimientoDate(entry.next_followup_date)}
-                                </p>
-                              ) : null}
-                              {entry.user_name ? (
-                                <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                  Por {entry.user_name}
-                                </p>
-                              ) : null}
+                return (
+                  <li
+                    key={entry.id}
+                    onMouseEnter={() => setHoveredHistoryEntryId(entry.id)}
+                    onMouseLeave={() =>
+                      setHoveredHistoryEntryId((prev) =>
+                        prev === entry.id ? null : prev,
+                      )
+                    }
+                    className={cn(
+                      "grid min-w-0 transition-[grid-template-rows,opacity,margin] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                      hiddenByExpandedNote
+                        ? "pointer-events-none !mt-0 grid-rows-[0fr] opacity-0"
+                        : "grid-rows-[1fr] opacity-100",
+                    )}
+                  >
+                    <div className={cn("min-w-0", hiddenByExpandedNote && "overflow-hidden")}>
+                      <div className="relative min-w-0">
+                        <span
+                          aria-hidden
+                          className="absolute top-1.5 -left-8 flex size-6 items-center justify-center rounded-full border border-border/80 bg-white ring-4 ring-white transition-colors dark:border-zinc-700/80 dark:bg-zinc-950 dark:ring-zinc-900"
+                        >
+                          <MorphHoverIcon
+                            from={stageIcon.from}
+                            to={stageIcon.to}
+                            hovered={isEntryHovered}
+                            size={13}
+                            color={stageIcon.color}
+                            spring="snappy"
+                          />
+                        </span>
+                        <div
+                          onClick={() => {
+                            if (!showNote) return;
+                            setExpandedHistoryEntryId((prev) =>
+                              prev === entry.id ? null : entry.id,
+                            );
+                          }}
+                          className={cn(
+                            "flex min-h-[96px] min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-border/70 bg-zinc-50/60 px-3 py-2 text-left transition-colors hover:border-primary/40 dark:border-zinc-800 dark:bg-zinc-950/50",
+                            showNote && "cursor-pointer",
+                            isNoteExpanded && "border-primary/50",
+                          )}
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="inline-flex min-w-0 items-center gap-1.5 text-xs font-bold text-foreground">
+                                {entry.type === "followup_call" ? (
+                                  <CalendarCheck className="size-3 shrink-0 text-amber-500" />
+                                ) : null}
+                                <span className="truncate">{description}</span>
+                              </p>
+                              <span
+                                className={cn(
+                                  "shrink-0 text-[10px] font-bold",
+                                  stageTextColor,
+                                )}
+                              >
+                                {STAGE_LABELS[entryStage]}
+                              </span>
                             </div>
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  );
-                })()}
-              </div>
+                            <p className="mt-1 truncate text-[10px] font-medium tabular-nums text-muted-foreground">
+                              {formatActivityDateTime(entry.at)}
+                            </p>
+                            <p
+                              className={cn(
+                                "mt-1 min-h-[16px] text-[11px] leading-[16px] transition-all duration-200",
+                                showNote
+                                  ? isNoteExpanded
+                                    ? "whitespace-pre-wrap break-words text-foreground/90"
+                                    : "truncate text-foreground/85"
+                                  : "select-none text-transparent",
+                              )}
+                              aria-hidden={!showNote}
+                              title={
+                                showNote && !isNoteExpanded
+                                  ? "Clic para ver nota completa"
+                                  : undefined
+                              }
+                            >
+                              {showNote ? entry.note : "\u00A0"}
+                            </p>
+                          </div>
+                          <div className="mt-1.5 space-y-1 border-t border-border/60 pt-1.5 dark:border-zinc-800/80">
+                            <p
+                              className={cn(
+                                "min-h-[14px] text-[10px] font-semibold leading-[14px]",
+                                entry.next_followup_date
+                                  ? "text-violet-500 dark:text-violet-400"
+                                  : "select-none text-transparent",
+                              )}
+                              aria-hidden={!entry.next_followup_date}
+                            >
+                              {entry.next_followup_date
+                                ? `Próximo seguimiento: ${formatSeguimientoDate(entry.next_followup_date)}`
+                                : "\u00A0"}
+                            </p>
+                            <p
+                              className={cn(
+                                "min-h-[14px] text-left text-[10px] font-medium leading-[14px]",
+                                entry.user_name
+                                  ? "text-muted-foreground"
+                                  : "select-none text-transparent",
+                              )}
+                              aria-hidden={!entry.user_name}
+                            >
+                              {entry.user_name ? `Por ${entry.user_name}` : "\u00A0"}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                );
+              };
 
-              <DialogFooter className="mt-auto grid shrink-0 grid-cols-1 border-t border-zinc-200 bg-zinc-50/70 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-zinc-800 dark:bg-zinc-950/40 sm:mt-0 sm:flex sm:items-center sm:justify-end sm:py-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setHistoryOppId(null);
-                    setHistoryHovered(false);
-                  }}
-                  className="h-10 w-full rounded-xl border-zinc-300 bg-transparent px-5 text-xs font-bold uppercase tracking-wider text-muted-foreground hover:bg-zinc-200/60 hover:text-foreground dark:border-zinc-700 dark:hover:bg-zinc-800 sm:h-9 sm:w-auto"
-                >
-                  Cerrar
-                </Button>
-              </DialogFooter>
-            </div>
+              return (
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <div className="custom-scrollbar flex-1 overflow-y-auto px-2.5 py-3 sm:px-5 sm:py-4 md:h-[692px] md:flex-none">
+                    {(() => {
+                      const hasExpanded = expandedHistoryEntryId !== null;
+                      const expandedInCol1 =
+                        hasExpanded && col1.some((e) => e.id === expandedHistoryEntryId);
+                      const expandedInCol2 =
+                        hasExpanded && col2.some((e) => e.id === expandedHistoryEntryId);
+
+                      return (
+                        <div
+                          className={cn(
+                            "grid grid-cols-1 gap-3 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                            !hasExpanded && "md:grid-cols-2 md:gap-5",
+                          )}
+                        >
+                          {!expandedInCol2 ? (
+                            <ol className="relative min-w-0 space-y-3 pl-8">
+                              <span
+                                aria-hidden
+                                className={cn(
+                                  "absolute top-3 bottom-3 left-[11px] w-px bg-border transition-opacity duration-500 dark:bg-zinc-800",
+                                  hasExpanded && "opacity-0",
+                                )}
+                              />
+                              {col1.map(renderEntry)}
+                            </ol>
+                          ) : null}
+
+                          {!expandedInCol1 ? (
+                            col2.length > 0 ? (
+                              <ol className="relative min-w-0 space-y-3 pl-8">
+                                <span
+                                  aria-hidden
+                                  className={cn(
+                                    "absolute top-3 bottom-3 left-[11px] w-px bg-border transition-opacity duration-500 dark:bg-zinc-800",
+                                    hasExpanded && "opacity-0",
+                                  )}
+                                />
+                                {col2.map(renderEntry)}
+                              </ol>
+                            ) : !hasExpanded ? (
+                              <div className="hidden md:block" aria-hidden />
+                            ) : null
+                          ) : null}
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  <div className="mt-auto flex shrink-0 items-center justify-end gap-3 border-t border-zinc-200 bg-zinc-50/70 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-zinc-800 dark:bg-zinc-950/40 sm:mt-0 sm:py-3">
+                    <button
+                      type="button"
+                      disabled={safePage === 0}
+                      onClick={() => setHistoryPage((p) => Math.max(0, p - 1))}
+                      aria-label="Página anterior"
+                      className="flex size-8 cursor-pointer items-center justify-center rounded-xl border border-zinc-300 bg-white text-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-35 dark:border-zinc-700 dark:bg-zinc-900"
+                    >
+                      <ChevronLeft className="size-4" />
+                    </button>
+                    <span className="min-w-[52px] text-center text-xs font-black tabular-nums text-foreground">
+                      {safePage + 1} / {totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages - 1}
+                      onClick={() =>
+                        setHistoryPage((p) => Math.min(totalPages - 1, p + 1))
+                      }
+                      aria-label="Página siguiente"
+                      className="flex size-8 cursor-pointer items-center justify-center rounded-xl border border-zinc-300 bg-white text-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-35 dark:border-zinc-700 dark:bg-zinc-900"
+                    >
+                      <ChevronRight className="size-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })()
           ) : null}
         </DialogContent>
       </Dialog>
@@ -1679,8 +2015,8 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
               <div className="flex min-w-0 items-center gap-3">
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary">
                   <MorphHoverIcon
-                    from={PhoneIcon}
-                    to={PhoneCallIcon}
+                    from={CalendarClockIcon}
+                    to={CalendarCheckIcon}
                     hovered={followUpHovered}
                     size={18}
                     color="var(--primary)"
@@ -1720,7 +2056,7 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
             <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
               <div className="rounded-xl border border-border/80 bg-zinc-50/70 px-3.5 py-2.5 text-[11px] text-muted-foreground dark:border-zinc-800 dark:bg-zinc-950/60">
                 <p className="font-bold text-foreground">
-                  Llamada registrada hoy ({formatSeguimientoDate(format(new Date(), "yyyy-MM-dd"))})
+                  Seguimiento registrado hoy ({formatSeguimientoDate(format(new Date(), "yyyy-MM-dd"))})
                 </p>
                 <p className="mt-0.5">
                   El próximo seguimiento se preselecciona +5 días hábiles, y puedes ajustarlo abajo.
@@ -1742,13 +2078,13 @@ export function PipelineClient({ embedded = false }: { embedded?: boolean } = {}
 
               <div className="space-y-1">
                 <Label className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
-                  Nota de la llamada (opcional)
+                  Nota del seguimiento (opcional)
                 </Label>
                 <Textarea
                   rows={3}
                   value={followUpNote}
                   onChange={(e) => setFollowUpNote(e.target.value)}
-                  placeholder="Ej. Se llamó al cliente, pidió volver a contactar el próximo lunes..."
+                  placeholder="Ej. Se contactó al cliente, pidió volver a escribir el próximo lunes..."
                   className="resize-none rounded-xl border-zinc-300 bg-white text-sm dark:border-zinc-700/80 dark:bg-zinc-950/60"
                 />
               </div>

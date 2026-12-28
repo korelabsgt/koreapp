@@ -16,6 +16,7 @@ import {
   koreTableHeadRowClass,
   koreTableSearchInputClass,
   koreTableToolbarSectionClass,
+  KoreTableFillerRows,
   KoreTablePaginationFooter,
 } from "@/components/ui/kore-table";
 import type { SigetTablaPageSizeValue } from "@/components/ui/siget-tabla-page-size-select";
@@ -153,7 +154,7 @@ export default function MantenimientoProyectos({ embedded = false }: { embedded?
     <div
       className={cn(
         "relative flex w-full flex-col gap-3 overflow-x-hidden text-foreground sm:gap-5",
-        !embedded && "mx-auto max-w-[1680px] px-0 pt-3 pb-8 md:px-6 md:pt-6",
+        !embedded && "mx-auto max-w-[1680px] px-0 pt-0 pb-8 md:px-6 md:pt-2",
       )}
     >
       {!embedded ? (
@@ -371,6 +372,12 @@ export default function MantenimientoProyectos({ embedded = false }: { embedded?
                         </tr>
                       );
                     })}
+                    <KoreTableFillerRows
+                      pageSize={pageSize}
+                      renderedCount={pageItems.length}
+                      colCount={isDeveloper ? 4 : 5}
+                      rowClassName="h-[64px]"
+                    />
                   </tbody>
                 </table>
               </div>
